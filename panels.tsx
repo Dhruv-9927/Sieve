@@ -21,17 +21,43 @@ function List({ items }: any) {
     </article>
   ));
 }
+import { Evidence, Quality } from "./evidence";
 function Checks({ rows }: any) {
   return rows?.length ? (
-    rows.map(({ label, passed }: any) => (
-      <article className="check" key={label}>
-        <strong>{label}</strong>
-        <span className={passed ? "ok ml-auto" : "ml-auto text-red-700"}>
-          {passed ? <Check /> : <AlertTriangle />}
-          {passed ? "Passed" : "Review"}
-        </span>
-      </article>
-    ))
+    rows.map(
+      ({
+        label,
+        passed,
+        rule,
+        example,
+        expected,
+        actual,
+        validationMicros,
+      }: any) =>
+        rule ? (
+          <details className="check" key={rule}>
+            <summary>
+              {label} · {passed ? "Passed" : "Review"}
+            </summary>
+            <p>
+              {rule} · Synthetic input {example}
+            </p>
+            <p>Expected action · {expected}</p>
+            <p>Observed · {actual} matching ledger entries. Expected 1.</p>
+            <small>
+              Assertion time {validationMicros} µs · Excludes shared ingestion
+            </small>
+          </details>
+        ) : (
+          <article className="check" key={label}>
+            <strong>{label}</strong>
+            <span className={passed ? "ok ml-auto" : "ml-auto text-red-700"}>
+              {passed ? <Check /> : <AlertTriangle />}
+              {passed ? "Passed" : "Review"}
+            </span>
+          </article>
+        ),
+    )
   ) : (
     <p>No results yet. Run the corresponding checks locally.</p>
   );
@@ -98,6 +124,7 @@ export function Panels({ page, meta, go }: any) {
       {page === 2 && (
         <>
           <Sources meta={meta} full />
+          <Quality meta={meta} />
           <div className="split">
             <section>
               <h2>Rule impact</h2>
@@ -184,7 +211,9 @@ export function Panels({ page, meta, go }: any) {
                 ],
                 [
                   "Minimum group size · " + meta.minimum + "",
-                  "Withhold zero through nine and any result leaving a nonempty complement smaller than ten.",
+                  "Withhold groups and nonempty complements below " +
+                    meta.minimum +
+                    ".",
                 ],
                 [
                   "Related queries",
@@ -253,6 +282,7 @@ export function Panels({ page, meta, go }: any) {
       )}
       {page === 4 && (
         <>
+          <Evidence />
           <div className="metrics">
             {[
               ["Canary markers", audit.markers],
