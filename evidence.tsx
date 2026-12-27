@@ -42,33 +42,35 @@ export function Quality({ meta }: any) {
   const m = meta.files.medications,
     o = meta.files.observations;
   return (
-    <section>
+    <section className="coverage">
       <h2>Normalization coverage</h2>
-      {[
-        [m, "Ingredient mappings", "Prescription ingredients"],
-        [o, "Numeric results", "Quantitative observations"],
-        [o, "Coded categories", "Approved categories"],
-        [o, "Units standardized", "Measurement conversions"],
-      ].map(([file, key, label]) => {
-        const value = file.profile[key];
-        return (
-          <div className="step" key={key}>
-            <strong>
-              {label}
-              <span className="ml-auto">
-                {value == null || !file.accepted
-                  ? "Withheld"
-                  : ((100 * value) / file.accepted).toFixed(2) + "%"}
-              </span>
-            </strong>
-            {value != null && file.accepted > 0 && (
-              <div>
-                <div style={{ width: (100 * value) / file.accepted + "%" }} />
-              </div>
-            )}
-          </div>
-        );
-      })}
+      <div className="coverage-grid">
+        {[
+          [m, "Ingredient mappings", "Prescription ingredients"],
+          [o, "Numeric results", "Quantitative observations"],
+          [o, "Coded categories", "Approved categories"],
+          [o, "Units standardized", "Measurement conversions"],
+        ].map(([file, key, label]) => {
+          const value = file.profile[key];
+          return (
+            <div className="step" key={key}>
+              <strong>
+                {label}
+                <span className="ml-auto">
+                  {value == null || !file.accepted
+                    ? "Withheld"
+                    : ((100 * value) / file.accepted).toFixed(2) + "%"}
+                </span>
+              </strong>
+              {value != null && file.accepted > 0 && (
+                <div>
+                  <div style={{ width: (100 * value) / file.accepted + "%" }} />
+                </div>
+              )}
+            </div>
+          );
+        })}
+      </div>
       <p>
         Percentages use retained rows in each source. A prescription can be
         partially mapped. Review flagged combinations separately.

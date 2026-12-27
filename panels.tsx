@@ -126,14 +126,17 @@ export function Panels({ page, meta, go }: any) {
           <Sources meta={meta} full />
           <Quality meta={meta} />
           <div className="split">
-            <section>
+            <section className="rule-book">
               <h2>Rule impact</h2>
               {Object.entries(meta.files).map(([name, f]: any) => (
-                <div key={name}>
-                  <strong className="capitalize mt-4">{name}</strong>
-                  <small>
-                    {fmt(f.accepted)} rows retained · {fmt(f.rejected)} rejected
-                  </small>
+                <details key={name} open={name === "observations"}>
+                  <summary className="capitalize">
+                    {name}
+                    <small>
+                      {fmt(f.accepted)} rows retained · {fmt(f.rejected)}{" "}
+                      rejected
+                    </small>
+                  </summary>
                   {Object.entries({ ...f.profile, ...f.rules }).map(
                     ([k, v]) => (
                       <article key={k}>
@@ -142,7 +145,7 @@ export function Panels({ page, meta, go }: any) {
                       </article>
                     ),
                   )}
-                </div>
+                </details>
               ))}
             </section>
             <section>
