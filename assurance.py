@@ -1,0 +1,233 @@
+"""Isolated synthetic probes and full-input invariance runs."""
+
+import json, csv, tempfile, random, secrets, time
+from pathlib import Path
+import duckdb
+from raw import FILES
+from pipeline import build, baseline, ingest
+from research import Guard, Query, cohorts
+
+
+def plant(folder):
+    markers = ["SIEVE_CANARY_" + secrets.token_hex(8) for _ in range(5)]
+    for name, required in FILES.items():
+        fields = (
+            required.split()
+            + dict(
+                patients=["first", "last", "ssn", "address"],
+                conditions=["stop"],
+                medications=["stop"],
+                observations=["type"],
+            )[name]
+        )
+        with (folder / (name + ".csv")).open("w", newline="") as stream:
+            out = csv.writer(stream)
+            out.writerow(fields)
+            for i in range(41):
+                p = markers[0] if not i else "test" + str(i)
+                if name == "patients":
+                    out.writerow([p, "1982-01-01", *markers[1:]])
+                elif name == "conditions":
+                    out.writerow([p, "2024-01-01", "44054006", ""])
+                elif name == "medications":
+                    out.writerow(
+                        [
+                            p,
+                            "2000-01-01",
+                            "111",
+                            "Other / MeTFORMIN HCl 500 MG",
+                            "1999-01-01",
+                        ]
+                    )
+                else:
+                    out.writerow([p, "2000-01-01", "4548-4", 9, "%", "numeric"])
+                    out.writerow(
+                        [
+                            p,
+                            "2000-01-02",
+                            "4548-4",
+                            8 if i == 0 else 7 if i <= 20 else 5.7,
+                            "%",
+                            "numeric",
+                        ]
+                    )
+            if name == "observations":
+                out.writerows(
+                    [
+                        [markers[0], d, "4548-4", v, u, "numeric"]
+                        for d, v, u in [
+                            ("2020-02-30", 7, "%"),
+                            ("2020-02-28", 7, "kg"),
+                            ("2020-02-28", "bad", "%"),
+                        ]
+                    ]
+                )
+                out.writerow(["absent", "2000-01-02", "4548-4", 8, "%", "numeric"])
+                out.writerow([markers[0], "2000-01-02", "4548-4", 8, "%", "numeric"])
+    return markers
+
+
+def lab():
+    from api import create
+    from fastapi.testclient import TestClient
+    from contextlib import redirect_stdout, redirect_stderr
+    from io import StringIO
+
+    with tempfile.TemporaryDirectory() as tmp:
+        home = Path(tmp)
+        markers = plant(home)
+        output = StringIO()
+        with redirect_stdout(output), redirect_stderr(output):
+            meta = build(home, home)
+            checks = []
+
+            def check(label, passed):
+                checks.append(dict(label=label, passed=bool(passed)))
+
+            rules = meta["files"]["observations"]["rules"]
+            for reason in [
+                "invalid date",
+                "unsupported unit",
+                "unknown patient",
+                "invalid number",
+                "duplicate",
+            ]:
+                check(reason.title(), rules.get(reason) == 1)
+            check(
+                "Reversed stop retained", meta["files"]["medications"]["accepted"] == 41
+            )
+            with duckdb.connect(str(home / "clinical.duckdb"), read_only=True) as c:
+                check("Boundary dates and strict threshold", len(baseline(c)) == 21)
+                surfaces = [output.getvalue()]
+                for (name,) in c.execute("show tables").fetchall():
+                    surfaces.append(str(c.execute("select * from " + name).fetchall()))
+                # Sweep only planted fixtures through the same release policy.
+                guard = Guard(cohorts(c, Query())[0][1])
+                attempts = blocked = 0
+                for val in [5.7, 6, 6.5, 7, 7.5, 8, 8.5]:
+                    group = cohorts(c, Query(threshold=val))[-1][1]
+                    if len(group) < 10:
+                        attempts += 1
+                        blocked += guard.release(group) is None
+                    else:
+                        guard.release(group)
+                u = set(range(41))
+                g = Guard(u)
+                g.release(set(range(21)))
+                for size in [20, 40, 22, 1, 9]:
+                    attempts += 1
+                    blocked += g.release(set(range(size))) is None
+                check("Small and complementary cohorts", blocked == attempts)
+            with TestClient(create(home, True)) as client:
+                for route in [
+                    "overview",
+                    "catalog",
+                    "receipts",
+                    "assurance",
+                    "sensitivity",
+                    "impact",
+                    "health",
+                ]:
+                    response = client.get("/api/" + route)
+                    response.raise_for_status()
+                    surfaces.append(response.text)
+                for payload in [
+                    {},
+                    {"threshold": 7},
+                    {"patient": markers[0]},
+                    {"age": 19},
+                    {"threshold": 5.71},
+                ]:
+                    response = client.post("/api/query", json=payload)
+                    surfaces.append(response.text)
+                    if "threshold" in payload and payload["threshold"] == 7:
+                        check(
+                            "Single patient suppressed",
+                            response.json()["count"] is None,
+                        )
+                    if payload and payload != {"threshold": 7}:
+                        check(
+                            "Blocked field or step · " + next(iter(payload)),
+                            response.status_code == 422,
+                        )
+                rid = client.get("/api/receipts").json()[0]["id"]
+                surfaces.append(client.get("/api/receipts/" + rid).text)
+        surfaces.append(output.getvalue())
+        for f in home.iterdir():
+            if f.suffix in (".json", ".duckdb"):
+                surfaces.append(f.read_bytes().decode("latin1"))
+        leaks = sum(any(m in s for s in surfaces) for m in markers)
+        check("Canary identifier scan", leaks == 0)
+        return dict(
+            checks=checks,
+            attempts=attempts,
+            blocked=blocked,
+            leaks=leaks,
+            markers=len(markers),
+            surfaces=len(surfaces),
+        )
+
+
+def invariants(root, home):
+    key = (home / "secret.key").read_bytes()
+    with duckdb.connect(str(home / "clinical.duckdb"), read_only=True) as c:
+        expected = baseline(c)
+    checks = []
+    for variation in [
+        "Shuffled rows",
+        "Exact duplicates",
+        "Reassigned IDs",
+        "Case and date formats",
+        "Reordered columns",
+        "Unshifted dates",
+    ]:
+        with tempfile.TemporaryDirectory() as tmp, duckdb.connect() as c:
+            c.execute("set enable_progress_bar=false")
+            for name in FILES:
+                fields = "*"
+                suffix = ""
+                if variation == "Shuffled rows":
+                    suffix = "order by random()"
+                if variation == "Exact duplicates":
+                    suffix = "union all (select * from original limit 25)"
+                if variation == "Reassigned IDs":
+                    col = "id" if name == "patients" else "patient"
+                    fields = f"* replace (sha256({col}) as {col})"
+                if variation == "Case and date formats":
+                    col = dict(patients="birthdate", observations="date").get(
+                        name, "start"
+                    )
+                    change = (
+                        ",upper(description) as description"
+                        if name == "medications"
+                        else ""
+                    )
+                    fields = f"* replace (left({col},10) as {col}{change})"
+                src = str(root / (name + ".csv"))
+                c.execute(
+                    "create or replace temp table original as select * from read_csv(?,all_varchar=true,header=true)",
+                    [src],
+                )
+                if variation == "Reordered columns":
+                    fields = ",".join(
+                        '"' + r[0].replace('"', '""') + '"'
+                        for r in c.execute("describe original").fetchall()[::-1]
+                    )
+                c.execute(
+                    f"copy (select {fields} from original {suffix}) to ? (format csv,header)",
+                    [str(Path(tmp) / (name + ".csv"))],
+                )
+                c.execute("drop table original")
+            ingest(Path(tmp), c, key, variation != "Unshifted dates")
+            actual = baseline(c)
+            checks.append(
+                dict(
+                    label=variation,
+                    passed=len(actual) == len(expected)
+                    if variation == "Reassigned IDs"
+                    else actual == expected,
+                )
+            )
+            print(variation, checks[-1]["passed"], flush=True)
+            (home / "invariants.json").write_text(json.dumps(checks))
+    return checks

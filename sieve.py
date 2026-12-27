@@ -1,0 +1,44 @@
+import argparse, json
+from pathlib import Path
+from pipeline import build
+from assurance import lab, invariants
+from api import create
+
+
+def main():
+    p = argparse.ArgumentParser()
+    p.add_argument("action", choices=["run", "serve", "test-safety", "invariants"])
+    p.add_argument("--data-dir", type=Path)
+    p.add_argument("--home", type=Path, default=Path(".sieve"))
+    p.add_argument("--port", type=int, default=8787)
+    a = p.parse_args()
+    if a.action in ("run", "invariants") and not a.data_dir:
+        p.error("--data-dir required")
+    if a.action == "run":
+        build(a.data_dir, a.home)
+        (a.home / "invariants.json").unlink(missing_ok=True)
+        from fastapi.testclient import TestClient
+
+        print(TestClient(create(a.home)).get("/api/overview").text)
+    elif a.action == "serve":
+        import uvicorn
+
+        uvicorn.run(create(a.home), host="127.0.0.1", port=a.port, access_log=False)
+    elif a.action == "test-safety":
+        data = lab()
+        (a.home).mkdir(exist_ok=True)
+        (a.home / "audit.json").write_text(json.dumps(data))
+        print(json.dumps(data))
+        if not all(row["passed"] for row in data["checks"]):
+            raise SystemExit(1)
+    elif not all(r["passed"] for r in invariants(a.data_dir, a.home)):
+        raise SystemExit(1)
+
+
+if __name__ == "__main__":
+    try:
+        main()
+    except Exception:
+        raise SystemExit(
+            "Operation stopped safely. Check schema, input files, verification and local access."
+        ) from None

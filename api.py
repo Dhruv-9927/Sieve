@@ -1,0 +1,118 @@
+import json, threading
+from pathlib import Path
+from fastapi import FastAPI, HTTPException
+from fastapi.exceptions import RequestValidationError
+from fastapi.responses import JSONResponse
+from fastapi.staticfiles import StaticFiles
+import duckdb
+from research import Query, Guard, run, catalog, steps
+from assurance import lab
+
+
+def create(home=Path(".sieve"), fixture=False):
+    app = FastAPI(docs_url=None, redoc_url=None, openapi_url=None)
+    lock = threading.RLock()
+    with duckdb.connect(str(home / "clinical.duckdb"), read_only=True) as c:
+        meta = json.loads(c.execute("select document from metadata").fetchone()[0])
+        cat = catalog(c)
+        population = {r[0] for r in c.execute("select p from patients").fetchall()}
+        guard = Guard(population, home, meta["version"])
+        primary = run(c, Query(), guard, meta, False)
+        if primary.get("verified") and not any(r["verified"] for r in guard.receipts):
+            guard.receipts.append(primary)
+            guard.save()
+        else:
+            primary = next((r for r in guard.receipts if r["verified"]), primary)
+
+    @app.exception_handler(RequestValidationError)
+    async def invalid(req, exc):
+        return JSONResponse({"message": "Unsupported field or interval"}, 422)
+
+    @app.middleware("http")
+    async def protect(req, call):
+        try:
+            res = await call(req)
+        except Exception:
+            return JSONResponse({"message": "Request unavailable"}, 500)
+        res.headers["Cache-Control"] = "no-store"
+        res.headers["X-Content-Type-Options"] = "nosniff"
+        res.headers["Content-Security-Policy"] = (
+            "default-src 'self'; style-src 'self' 'unsafe-inline'; img-src 'self' data:; frame-ancestors 'none'"
+        )
+        return res
+
+    @app.get("/api/health")
+    def health():
+        return {"ready": True}
+
+    @app.get("/api/overview")
+    def overview():
+        clean = json.loads(json.dumps(meta))
+        for f in clean["files"].values():
+            if f["total"] < 10 or 0 < f["total"] - f["accepted"] < 10:
+                for k in ("total", "accepted", "duplicates", "rejected"):
+                    f[k] = None
+            for k in ("duplicates", "rejected", "converted"):
+                if f.get(k) and f[k] < 10:
+                    f[k] = None
+            f["rules"] = {k: v if v >= 10 else None for k, v in f["rules"].items()}
+        return dict(**clean, primary=primary)
+
+    @app.get("/api/catalog")
+    def options():
+        return cat
+
+    @app.post("/api/query")
+    def query(x: Query):
+        for k in ("drug", "lab", "diagnosis"):
+            if getattr(x, k) and getattr(x, k) not in cat[k]:
+                raise HTTPException(422, "Unavailable clinical filter")
+        with lock, duckdb.connect(str(home / "clinical.duckdb"), read_only=True) as c:
+            return run(c, x, guard, meta)
+
+    @app.get("/api/receipts")
+    def receipts():
+        with lock:
+            return guard.receipts.copy()
+
+    @app.get("/api/receipts/{rid}")
+    def receipt(rid: str):
+        for r in receipts():
+            if r["id"] == rid:
+                return r
+        raise HTTPException(404)
+
+    @app.get("/api/sensitivity")
+    def sensitivity():
+        with lock, duckdb.connect(str(home / "clinical.duckdb"), read_only=True) as c:
+            return [
+                dict(
+                    threshold=v,
+                    count=run(c, Query(threshold=v), guard, meta, False)["count"],
+                )
+                for v in [5.7, 6, 6.5, 7, 7.5, 8, 9, 10]
+            ]
+
+    @app.get("/api/impact")
+    def impact():
+        path = home / "invariants.json"
+        return json.loads(path.read_text()) if path.exists() else []
+
+    @app.get("/api/assurance")
+    def assurance():
+        path = home / "audit.json"
+        return json.loads(path.read_text()) if path.exists() else {}
+
+    @app.post("/api/assurance")
+    def audit():
+        if fixture:
+            raise HTTPException(403)
+        with lock:
+            data = lab()
+            (home / "audit.json").write_text(json.dumps(data))
+            return data
+
+    dist = Path(__file__).parent / "dist"
+    if dist.exists():
+        app.mount("/", StaticFiles(directory=dist, html=True))
+    return app
