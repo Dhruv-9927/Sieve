@@ -1,44 +1,20 @@
-# Sieve live round
+# Live round
 
-## Two ways to demo
+Run `python sieve.py judge --data-dir ./private --browser` after the browser setup in the README. Start `python sieve.py serve` and open the dashboard. The standard session enforces small-count and complement checks. The separate attack fixture enables strict history automatically.
 
-**No installation.** Download [Sieve-offline.html](Sieve-offline.html) from the repository using Download raw file. Open the downloaded file in a normal browser. It contains a small topic classifier and approved answers from the recorded study. It needs no account, key, connection, database, server or model download. It is an interactive study guide, not a way to compute new results. The standalone model never sends questions to a service. Recreate the snapshot with `python portable.py` after a verified run.
+## Walkthrough
 
-**Live research.** Run the README setup in advance, open Research explorer and run the primary study. The answer on the reviewed four files is 66. Change the threshold to 6% to demonstrate a custom query. Restore the primary cohort. In Simulation lab, click Try a same-day result to demonstrate exclusion. Show the synthetic stream separately. In Assurance lab, run the checks and expand Invalid Date, Unsupported Unit and Unknown Patient. Export the certificate and checkpoint. Show the short demo if time is limited.
+1. Open Overview and explain the raw CSV and SQL membership comparison. Show why the first prescription matters and why a lab on the same day fails.
+2. In Research explorer run the study, then click Compare primary HbA1c thresholds. Opening the explorer alone makes no sensitivity request. Try an independent drug question by clearing diagnosis and lab, setting minimum age to 0 and selecting lisinopril. The chart must not change this answer.
+3. In Data quality show reconciliation. Exact rule totals are in the operator report under the local state directory. Do not share the state directory.
+4. In Assurance lab run safety tests. Expand Invalid Date, Unsupported Unit and Unknown Patient. Explain that paired queries are tested in an isolated strict session. Show the canary scan and the positive control.
+5. In Research receipts export the approved study definition. It contains no patient rows.
 
-## Questions to practice
+## Questions to rehearse
 
-- Why 18 at first treatment? The engine finds the minimum start before applying the age criterion. A later adult prescription cannot repair an earlier pediatric start.
-- Why are blank medication codes kept? The challenge defines treatment by ingredient. A recognizable metformin label is sufficient with a valid start and a known person.
-- What if diagnosis comes later? It can be on any valid day. Events predating birth are invalid. Age at diagnosis means at least one matching diagnosis event in the specified range.
-- What if two queries overlap? A candidate release splits existing privacy cells, even when file formatting changes but tokens remain the same. Suppression can hide an intermediate count even if the final result can be shown.
-- Where do I make a small change? Edit policy.py for the minimum, research.py for allowed thresholds or normalize.py for an ingredient rule. Run tests and restart the server. Rebuild the dataset after normalization changes. Existing receipts are scoped to the policy minimum and dataset version.
-- What does the model predict? It forecasts simulated next-hour laboratory workload. It does not predict disease or individual risk.
+- **Why does age use the first start?** A later adult prescription must not override an earlier pediatric one. Missing medication codes are flagged when the ingredient is still recognizable.
+- **Can a diagnosis occur later?** Yes, on any valid date. Age at diagnosis checks for a qualifying diagnosis event in the requested age band.
+- **Why are some counts withheld?** The release must leave no small nonempty complement. Strict mode additionally checks all saved intersections.
+- **Where would you change a rule?** Edit policy.py for the minimum, research.py for threshold choices and normalize.py for a unit conversion or ingredient rule. Test changes, rebuild after data transformations and restart the service.
+- **What did you add?** The canary leak test borrows the idea of planting a recognizable marker to detect accidental exposure. A copy of the inputs receives fabricated identifiers. The scanner checks for them in the outputs and separately checks that a qualifying addition changed the internal answer by one.
 
-## Assistant and optional model integration
-
-The default assistant trains a small multinomial Naive Bayes router on the bundled topic lexicon. It selects from study summaries, quality, privacy, verification, dates and help. Replies are assembled locally from approved sources. The explorer handles new questions. Unsupported prompts may match the wrong topic. This is not a general-purpose language model.
-
-To connect an optional compatible chat-completions endpoint, set SIEVE_MODEL_URL to its full HTTPS URL or loopback HTTP URL and SIEVE_MODEL to its model name before starting Sieve. The endpoint must support keyless access or have a separately managed gateway. Only deduplicated words from the topic vocabulary are sent. The response must be an allowed topic. Failures fall back to local classification. External hosting is not required or provisioned. Keep the variables unset in offline demos.
-
-## Synthetic hospital adapter
-
-Only use fabricated data. Open Simulation lab and select Hospital feed & predictions. The browser subscribes to GET /api/simulation/events via server-sent events. A separate synthetic event producer can POST the following JSON to /api/simulation/hospital while that view is open.
-
-```json
-{
-  "simulation":"SIEVE-SYNTHETIC",
-  "observation":{
-    "resourceType":"Observation",
-    "status":"final",
-    "code":{"coding":[{"system":"http://loinc.org","code":"4548-4"}]},
-    "valueQuantity":{"value":6.2,"unit":"%"}
-  }
-}
-```
-
-Only this bounded FHIR-style subset is supported. Patient identifiers, subjects, names, arbitrary free text and additional fields are disallowed. This is a local simulation contract with no production hospital credentials or clinical writeback. A manually injected event does not modify the operational replay or study. The workload replay is generated separately. The model uses the preceding 336 fictional hourly buckets, circular time-of-day coordinates and prior volume to find nine neighbors. It reports rolling next-step error over 48 simulated hours alongside persistence. The performance is specific to this simulation.
-
-## Reviewer checklist
-
-The one-page design and AI log cover the challenge. The public repo includes the short captioned walkthrough and synthetic fixtures created in code. Keep the private input folder and the entire state directory out of submissions. Use [the optional cloud witness](infra/README.md) only with an authorized account. It is unnecessary for the challenge.

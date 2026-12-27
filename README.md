@@ -5,15 +5,11 @@ A local clinical research workspace for the Dumroo healthcare challenge. The pri
 
 ![Sieve clinical research overview](overview.png)
 
-## Start here
-
-[Download the offline assistant](Sieve-offline.html) and open the saved HTML file in a browser. No key, model download or installation is needed. This snapshot answers study questions only. Use the full app for new queries, the patient simulator, synthetic hospital stream, predictions, local audit chain and fresh verification.
-
-[Live-round guide and optional integrations](LIVE.md) · [Continuous verification](ci/README.md) · [Cloud checkpoint option](infra/README.md)
+[Live-round guide](LIVE.md) · [Continuous verification](ci/README.md)
 
 ## Run the pipeline
 
-Use Python 3.14 and a clean virtual environment. On Windows activate with `.venv\Scripts\Activate.ps1`. On macOS or Linux use `source .venv/bin/activate`.
+Use a clean virtual environment with Python 3.12 or newer. Tested on 3.12 and 3.14. On Windows activate with `.venv\Scripts\Activate.ps1`. On macOS or Linux use `source .venv/bin/activate`.
 
 ```sh
 python -m venv .venv
@@ -42,7 +38,15 @@ npm run build
 python sieve.py serve
 ```
 
-The exploration form supports diagnosis, ingredient, lab, age anchor, threshold and day window. Clear a criterion with **No filter**. The phrase shortcut uses a local grammar and prepares a draft for review. Try “HbA1c above 6% within 90 days after metformin” or “patients taking metformin”. Only the primary result has independent membership verification.
+The exploration form supports diagnosis, ingredient, lab, age anchor, threshold and day window. Clear a criterion with **No filter**. Only the primary result has independent membership verification.
+
+The comparison chart loads only when requested. Standard mode always suppresses counts below ten and small nonempty complements. Its chart does not change the history for later queries. For persistent cross-query checks use `python sieve.py serve --strict`. The attack demo always runs in an isolated strict session.
+
+### CSV handling and exact counts
+
+Empty records are ignored and counted separately. Truncated and overwide records receive ledger entries with their original CSV record ordinal. Mixed line endings are normalized. Missing files, unsafe schemas, invalid encoding and unrecoverable CSV quoting stop publication. Diagnostics identify the file and problem without printing patient values.
+
+Operators can inspect `.sieve/operator/<dataset SHA-256>.json` after a run. The report contains exact input, accepted, duplicate, rejected and rule counts. Overlapping rule counts need not sum to the total. The researcher dashboard still masks small operational counts. Keep this directory private.
 
 ### Docker option
 
@@ -68,7 +72,7 @@ Run the last two against the same folder as the latest successful build. They us
 | Check | Evidence on the supplied layout |
 |---|---|
 | Independent calculation | Same members across SQL and streaming Python |
-| Full-copy canary | Seven markers, 33 scanned surfaces with the browser option, zero matches. Adding one eligible patient increased the internal result by one |
+| Full-copy canary | Seven markers, 31 scanned surfaces with the browser option, zero matches. Adding one eligible patient increased the internal result by one |
 | Privacy probes | 13 of 13 tested disclosures blocked in synthetic fixtures |
 | Unchanged answers | Row shuffle, exact duplicates, consistent ID replacement, drug case and date formats, column reorder, unshifted dates |
 | Bad records | Invalid date, wrong unit, unknown reference, invalid number, duplicate and reversed stop |
@@ -100,7 +104,7 @@ POST /api/query with `{}` runs the primary query. GET /api/research/primary also
 - **pipeline.py, normalize.py, raw.py** handle ingestion, normalization and independent verification.
 - **research.py, api.py** implement typed filters, bounded SQL, release policy and receipts.
 - **assurance.py, canary.py** contain the isolated fixtures and full-copy checks.
-- **main.tsx, workspace.tsx, panels.tsx, shortcut.tsx** implement the interface.
+- **main.tsx, workspace.tsx, panels.tsx, terms.tsx** implement the interface.
 - **sieve.py** provides the CLI. The one-page PDF includes AI usage, design rationale and limitations.
 
 ## Source and scope
