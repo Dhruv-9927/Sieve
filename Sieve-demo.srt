@@ -1,60 +1,96 @@
 1
-00:00:00,664 --> 00:00:04,523
-Sieve   /   Four synthetic files, one clinical research question.
+00:00:00,043 --> 00:00:06,708
+This completed run processed 1,891,032 rows. The organizer archive remains unverified.
 
 2
-00:00:04,573 --> 00:00:11,014
-Who was 18 or older at first metformin use, had type 2 diabetes, and later had HbA1c above 5.7%?
+00:00:06,758 --> 00:00:10,614
+Sieve   /   Four synthetic files, one clinical research question.
 
 3
-00:00:11,064 --> 00:00:16,469
-Sieve uses the earliest prescription, including combinations. A diagnosis on any date qualifies.
+00:00:10,664 --> 00:00:17,095
+Who was 18 or older at first metformin use, had type 2 diabetes, and later had HbA1c above 5.7%?
 
 4
-00:00:16,519 --> 00:00:21,970
-66 patients qualify. Independent CSV and SQL calculations matched on every patient.
+00:00:17,145 --> 00:00:22,541
+Sieve uses the earliest prescription, including combinations. A diagnosis on any date qualifies.
 
 5
-00:00:22,020 --> 00:00:26,744
-A hidden intermediate count protects a small group that subtraction could reveal.
+00:00:22,591 --> 00:00:28,045
+66 patients qualify. Independent CSV and SQL calculations matched on every patient.
 
 6
-00:00:26,794 --> 00:00:32,291
-A new threshold changes the result. The receipt records the exact criteria and dataset version.
+00:00:28,095 --> 00:00:32,806
+A hidden intermediate count protects a small group that subtraction could reveal.
 
 7
-00:00:32,341 --> 00:00:38,506
-Every input row is accounted for. Rejected rows have a reason in a restricted ledger.
+00:00:32,856 --> 00:00:38,361
+A new threshold changes the result. The receipt records the exact criteria and dataset version.
 
 8
-00:00:38,556 --> 00:00:44,383
-70 reversed stops kept their valid starts. Incompatible filtration-rate units were quarantined.
+00:00:38,411 --> 00:00:43,491
+This fictional case turns 18 on the prescription date. A later 6.2% result qualifies.
 
 9
-00:00:44,433 --> 00:00:49,217
-The API refuses patient-level requests and checks each release against earlier results.
+00:00:43,541 --> 00:00:48,911
+Move the test onto that same calendar day and the patient no longer qualifies.
 
 10
-00:00:49,267 --> 00:00:53,783
-Fixed steps prevent precision probing with thresholds like 5.71%.
+00:00:48,961 --> 00:00:54,571
+A synthetic hospital stream and workload forecast run separately from research records.
 
 11
-00:00:53,833 --> 00:00:59,491
-These tests execute on an isolated fixture. They include impossible dates, bad units and unknown patients.
+00:00:54,621 --> 00:01:00,879
+Every input row is accounted for. Rejected rows have a reason in a restricted ledger.
 
 12
-00:00:59,541 --> 00:01:05,503
-Paired requests try to isolate a planted patient. The guard blocked every tested disclosure.
+00:01:00,929 --> 00:01:06,754
+70 reversed stops kept their valid starts. Incompatible filtration-rate units were quarantined.
 
 13
-00:01:05,553 --> 00:01:11,360
-A full-copy audit found no planted identifiers. Adding a qualifying patient changed the count by one.
+00:01:06,804 --> 00:01:11,587
+The API refuses patient-level requests and checks each release against earlier results.
 
 14
-00:01:11,410 --> 00:01:15,817
-Released results can be exported or printed without individual records.
+00:01:11,637 --> 00:01:16,158
+Fixed steps prevent precision probing with thresholds like 5.71%.
 
 15
-00:01:15,867 --> 00:01:19,826
+00:01:16,208 --> 00:01:21,917
+These tests execute on an isolated fixture. They include impossible dates, bad units and unknown patients.
+
+16
+00:01:21,967 --> 00:01:26,106
+An impossible date is rejected. The ledger records the reason.
+
+17
+00:01:26,156 --> 00:01:30,288
+An HbA1c result in kilograms is quarantined.
+
+18
+00:01:30,338 --> 00:01:35,356
+A record with no matching patient is rejected.
+
+19
+00:01:35,406 --> 00:01:41,215
+Paired requests try to isolate a planted patient. The guard blocked every tested disclosure.
+
+20
+00:01:41,265 --> 00:01:47,760
+A full-copy audit found no planted identifiers. Adding a qualifying patient changed the count by one.
+
+21
+00:01:47,810 --> 00:01:53,442
+The acceptance certificate and local chain let reviewers inspect the evidence and save a checkpoint.
+
+22
+00:01:53,492 --> 00:01:59,095
+The offline classifier matches questions to approved answers. No API key or model download is needed.
+
+23
+00:01:59,145 --> 00:02:03,552
+Released results can be exported or printed without individual records.
+
+24
+00:02:03,602 --> 00:02:07,564
 Sieve   /   66 eligible patients. Six unchanged-answer tests passed.
 
