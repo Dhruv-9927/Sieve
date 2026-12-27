@@ -41,6 +41,7 @@ def prepared(file, name):
                             "truncated row" if len(row) < len(keys) else "extra fields",
                         )
                     )
+            mixed_endings = isinstance(f.newlines, tuple)
     except (csv.Error, UnicodeError) as e:
         raise InputFailure(
             name,
@@ -50,7 +51,7 @@ def prepared(file, name):
         ) from None
     except OSError as e:
         raise InputFailure(name, type(e).__name__) from None
-    if not bad and not blanks:
+    if not bad and not blanks and not mixed_endings:
         yield file, False, bad, blanks
         return
     # Preserve the original record ordinal through blank lines and rejects.
