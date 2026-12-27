@@ -63,4 +63,3 @@ def unit(code, u):
     if code == "33914-3":
         return ("mL/min/{1.73_m2}", 1 if u == "mL/min/{1.73_m2}" else None)
     return u, 1 if u else None
-

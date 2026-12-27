@@ -11,6 +11,7 @@ def token_fn(key):
 
 def ingest(root, c, key, shift=True):
     q = c.execute
+    q("set enable_progress_bar=false")
     token = token_fn(key)
     q("create temp table audit(src varchar, ordinal bigint, reason varchar)")
     stats = {}
@@ -84,11 +85,11 @@ def ingest(root, c, key, shift=True):
                 if pairs:
                     c.executemany("insert into conversions values(?,?,?,?)", pairs)
                 join = """left join conversions using(code,units)
-     left join (select code, min(u) canonical from conversions where factor is not null group by code) using(code)"""
+     left join (select code, mode(u order by u) canonical from src join conversions using(code,units) where factor is not null and (lower(coalesce(type,'numeric'))='numeric' or code='4548-4') group by code) using(code)"""
                 check = """when value is null then 'missing result'
      when quantitative and (factor is null or u<>canonical) then 'unsupported unit'
      when quantitative and (num is null or not isfinite(num)) then 'invalid number'"""
-                extra = """,case when quantitative then num end as result,case when quantitative then u end as unit"""
+                extra = """,case when quantitative then num end as result,case when quantitative then u end as unit,quantitative as is_numeric"""
             q(f"""create or replace temp table assessed as select *,case
     when repeat_no>1 then 'duplicate' when p is null then 'unknown patient'
     when code is null or not regexp_full_match(code,'[0-9A-Za-z.-]{{1,32}}') then 'invalid code'
@@ -126,6 +127,45 @@ def ingest(root, c, key, shift=True):
         stats[name] = dict(
             total=total, accepted=kept, duplicates=dup, rejected=rejected, rules=reasons
         )
+        if name == "patients":
+            counters = {
+                "Dates standardized": "b is not null",
+                "Optional death date missing": "death is null",
+            }
+            stats[name]["profile"] = {
+                k: q("select count(*) from people where " + v).fetchone()[0]
+                for k, v in counters.items()
+            }
+        else:
+            counters = {
+                "Event ages derived": "d is not null",
+                "Timestamps reduced to days": (
+                    "length(date)>10" if lab else "length(start)>10"
+                ),
+            }
+            if not lab:
+                counters["Open stop dates"] = "stop is null"
+            if med:
+                counters.update(
+                    {
+                        "Ingredient mappings": "len(drug)>0",
+                        "Combination prescriptions": "len(drug)>1",
+                    }
+                )
+            if lab:
+                counters.update(
+                    {
+                        "Numeric results": "quantitative",
+                        "Non-numeric events": "not quantitative",
+                        "Units standardized": "quantitative and (u<>units or factor<>1)",
+                    }
+                )
+            stats[name]["profile"] = {
+                k: q(
+                    "select count(*) from assessed where issue is null and " + v
+                ).fetchone()[0]
+                for k, v in counters.items()
+            }
         if name == "observations":
             stats[name]["converted"] = q(
                 "select count(*) from assessed where issue is null and quantitative and (units<>u or factor<>1)"
@@ -167,4 +207,3 @@ def build(root, home=Path(".sieve"), shift=True):
             c.execute("create table metadata as select ? document", [json.dumps(meta)])
         os.replace(db, home / "clinical.duckdb")
     return meta
-

@@ -107,19 +107,13 @@ export function Panels({ page, meta, go }: any) {
                   <small>
                     {fmt(f.accepted)} rows retained Â· {fmt(f.rejected)} rejected
                   </small>
-                  {Object.entries(f.rules).map(([k, v]) => (
+                  {Object.entries({...f.profile,...f.rules}).map(([k, v]) => (
                     <article key={k}>
                       <span className="capitalize">{k}</span>
                       <b className="ml-auto">{fmt(v)}</b>
                     </article>
                   ))}
-                  {f.converted != null && (
-                    <article>
-                      Unit conversions
-                      <b className="ml-auto">{fmt(f.converted)}</b>
-                    </article>
-                  )}
-                </div>
+                  </div>
               ))}
             </section>
             <section>
@@ -277,7 +271,10 @@ export function Panels({ page, meta, go }: any) {
                 </small>
               </section>
               <section>
-                <h2>How the probes work</h2>
+                <h2>Full dataset canary</h2>
+                {audit.full?<><p>{audit.full.markers} planted identifiers · {audit.full.surfaces} outputs scanned · {audit.full.leaks} leaks</p>
+                <strong>{audit.full.positiveControl?'One added patient confirmed':'Check positive control'}</strong><small>{when(audit.full.created)}</small></>:<small>python sieve.py canary --data-dir PATH</small>}
+                <h2 className="mt-5">How the probes work</h2>
                 <p>
                   The runner plants synthetic identifiers and scans stored
                   tables, captured output, errors and API responses. It checks

@@ -7,13 +7,23 @@ from api import create
 
 def main():
     p = argparse.ArgumentParser()
-    p.add_argument("action", choices=["run", "serve", "test-safety", "invariants"])
+    p.add_argument(
+        "action", choices=["run", "serve", "test-safety", "invariants", "canary"]
+    )
     p.add_argument("--data-dir", type=Path)
     p.add_argument("--home", type=Path, default=Path(".sieve"))
     p.add_argument("--port", type=int, default=8787)
     a = p.parse_args()
-    if a.action in ("run", "invariants") and not a.data_dir:
+    if a.action in ("run", "invariants", "canary") and not a.data_dir:
         p.error("--data-dir required")
+    if a.action == "canary":
+        from canary import audit_copy
+
+        report = audit_copy(a.data_dir, a.home)
+        print(report)
+        if report["leaks"] or not report["positiveControl"]:
+            raise SystemExit(1)
+        return
     if a.action == "run":
         build(a.data_dir, a.home)
         (a.home / "invariants.json").unlink(missing_ok=True)

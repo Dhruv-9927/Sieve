@@ -1,6 +1,5 @@
 from pydantic import BaseModel, ConfigDict, model_validator
 from typing import Literal
-from pathlib import Path
 import json, os, hashlib
 from datetime import datetime, timezone
 
@@ -202,6 +201,8 @@ def run(c, x, guard, meta, record=True):
     # Evaluate the answer before ancillary chart data.
     values = [None] * len(stages)
     for i in reversed(range(len(stages))):
+        if i < len(stages) - 1 and values[-1] is None:
+            break
         values[i] = guard.release(stages[i][1], stages[i - 1][1] if i else None)
     if values[-1] is None:
         guard.save()

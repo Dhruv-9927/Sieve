@@ -5,7 +5,7 @@ from fastapi.exceptions import RequestValidationError
 from fastapi.responses import JSONResponse
 from fastapi.staticfiles import StaticFiles
 import duckdb
-from research import Query, Guard, run, catalog, steps
+from research import Query, Guard, run, catalog
 from assurance import lab
 
 
@@ -52,6 +52,10 @@ def create(home=Path(".sieve"), fixture=False):
             if f["total"] < 10 or 0 < f["total"] - f["accepted"] < 10:
                 for k in ("total", "accepted", "duplicates", "rejected"):
                     f[k] = None
+            f["profile"] = {
+                k: v if not v or v >= 10 else None
+                for k, v in f.get("profile", {}).items()
+            }
             for k in ("duplicates", "rejected", "converted"):
                 if f.get(k) and f[k] < 10:
                     f[k] = None
@@ -101,7 +105,11 @@ def create(home=Path(".sieve"), fixture=False):
     @app.get("/api/assurance")
     def assurance():
         path = home / "audit.json"
-        return json.loads(path.read_text()) if path.exists() else {}
+        report = json.loads(path.read_text()) if path.exists() else {}
+        full = home / "canary.json"
+        if full.exists():
+            report["full"] = json.loads(full.read_text())
+        return report
 
     @app.post("/api/assurance")
     def audit():
@@ -110,7 +118,7 @@ def create(home=Path(".sieve"), fixture=False):
         with lock:
             data = lab()
             (home / "audit.json").write_text(json.dumps(data))
-            return data
+            return assurance()
 
     dist = Path(__file__).parent / "dist"
     if dist.exists():

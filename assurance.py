@@ -1,6 +1,6 @@
 """Isolated synthetic probes and full-input invariance runs."""
 
-import json, csv, tempfile, random, secrets, time
+import json, csv, tempfile, secrets
 from pathlib import Path
 import duckdb
 from raw import FILES
@@ -44,7 +44,7 @@ def plant(folder):
                     out.writerow(
                         [
                             p,
-                            "2000-01-02",
+                            "2001-03-01" if not i else "2000-01-02",
                             "4548-4",
                             8 if i == 0 else 7 if i <= 20 else 5.7,
                             "%",
@@ -63,7 +63,7 @@ def plant(folder):
                     ]
                 )
                 out.writerow(["absent", "2000-01-02", "4548-4", 8, "%", "numeric"])
-                out.writerow([markers[0], "2000-01-02", "4548-4", 8, "%", "numeric"])
+                out.writerow([markers[0], "2001-03-01", "4548-4", 8, "%", "numeric"])
     return markers
 
 
@@ -150,6 +150,19 @@ def lab():
                             "Blocked field or step · " + next(iter(payload)),
                             response.status_code == 422,
                         )
+                # Each requested group has 20 members. Compared with the
+                # primary 21, its complement is the synthetic marker alone.
+                for days in (30, 90, 180, 365):
+                    reply = client.post("/api/query", json={"window": days})
+                    surfaces.append(reply.text)
+                    attempts += 1
+                    blocked += (
+                        reply.status_code == 200
+                        and reply.json()["status"] == "suppressed"
+                    )
+                check(
+                    "Paired API requests protect planted patient", attempts == blocked
+                )
                 rid = client.get("/api/receipts").json()[0]["id"]
                 surfaces.append(client.get("/api/receipts/" + rid).text)
         surfaces.append(output.getvalue())
