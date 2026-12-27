@@ -3,6 +3,7 @@ from pathlib import Path
 from datetime import datetime, timezone
 from normalize import classify, unit
 from raw import FILES, reference
+from source_csv import prepared, InputFailure
 
 
 def audit_version(root, home):
@@ -35,12 +36,23 @@ def ingest(root, c, key, shift=True):
  create macro years(b,d) as year(d)-year(b)-cast(strftime(d,'%m%d')<strftime(b,'%m%d') as int)""")
     for name, required in FILES.items():
         file = root / (name + ".csv")
-        with file.open("rb") as f:
-            fingerprint.update(hashlib.file_digest(f, "sha256").digest())
-        q(
-            """create or replace temp table src as select row_number() over() as seq, * from read_csv(?,header=true,all_varchar=true,parallel=false,delim=',',quote='"',escape='"',max_line_size=16777216)""",
-            [str(file)],
-        )
+        with prepared(file, name) as (valid, numbered, malformed, blanks):
+            with file.open("rb") as f:
+                fingerprint.update(hashlib.file_digest(f, "sha256").digest())
+            projection = (
+                "cast(seq as bigint) as seq,* exclude(seq)"
+                if numbered
+                else "row_number() over() as seq,*"
+            )
+            try:
+                q(
+                    f"""create or replace temp table src as select {projection} from read_csv(?,header=true,all_varchar=true,parallel=false,delim=',',quote='"',escape='"',max_line_size=16777216)""",
+                    [str(valid)],
+                )
+            except duckdb.Error:
+                raise InputFailure(name, "CSV parsing failed") from None
+            if malformed:
+                c.executemany("insert into audit values (?,?,?)", malformed)
         columns = {x[0].lower() for x in q("describe src").fetchall()}
         if not set(required.split()) <= columns:
             raise ValueError(name + " schema")
@@ -53,7 +65,7 @@ def ingest(root, c, key, shift=True):
             if q(
                 "select count(*) from (select id from src group by id having count(distinct birthdate)>1)"
             ).fetchone()[0]:
-                raise ValueError("conflicting patient")
+                raise InputFailure(name, "conflicting birth dates")
             q("create temp table keys(id varchar,p varchar,delta int)")
             data = [
                 (
@@ -129,6 +141,7 @@ def ingest(root, c, key, shift=True):
         total, dup = q(
             "select count(*),count(*) filter(issue='duplicate') from assessed"
         ).fetchone()
+        total += len(malformed)
         kept = q("select count(*) from " + name).fetchone()[0]
         reasons = dict(
             q(
@@ -141,7 +154,7 @@ def ingest(root, c, key, shift=True):
             if k not in ["duplicate", "reversed stop retained", "invalid stop cleared"]
         )
         if total != kept + dup + rejected:
-            raise ValueError("accounting")
+            raise InputFailure(name, "row accounting mismatch")
         stats[name] = dict(
             total=total, accepted=kept, duplicates=dup, rejected=rejected, rules=reasons
         )
@@ -206,6 +219,7 @@ def ingest(root, c, key, shift=True):
             stats[name]["profile"]["Coded categories"] = q(
                 "select count(*) from observations where category is not null"
             ).fetchone()[0]
+        stats[name]["profile"]["Blank lines ignored"] = blanks
         q("drop table assessed;drop table ranked;drop table src")
     q("create table ledger as select * from audit")
     return dict(

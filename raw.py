@@ -19,8 +19,9 @@ def rows(root, name):
         if len(set(keys)) != len(keys) or not set(FILES[name].split()) <= set(keys):
             raise ValueError(name + " schema")
         for row in reader:
-            if len(row) != len(keys):
-                raise ValueError(name + " shape")
+            if not row or len(row) != len(keys):
+                # Ingestion accounts for malformed records in its protected ledger.
+                continue
             yield dict(zip(keys, row))
 
 

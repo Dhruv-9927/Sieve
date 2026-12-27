@@ -269,11 +269,14 @@ def invariants(root, home):
                         else ""
                     )
                     fields = f"* replace (left({col},10) as {col}{change})"
-                src = str(root / (name + ".csv"))
-                c.execute(
-                    "create or replace temp table original as select * from read_csv(?,all_varchar=true,header=true)",
-                    [src],
-                )
+                from source_csv import prepared
+
+                with prepared(root / (name + ".csv"), name) as (src, numbered, _, _):
+                    projection = "* exclude(seq)" if numbered else "*"
+                    c.execute(
+                        f"create or replace temp table original as select {projection} from read_csv(?,all_varchar=true,header=true)",
+                        [str(src)],
+                    )
                 if variation == "Reordered columns":
                     fields = ",".join(
                         '"' + r[0].replace('"', '""') + '"'
