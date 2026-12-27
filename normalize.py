@@ -29,7 +29,7 @@ def ingredients(label):
     if re.search(r"\bmetformin\b", s):
         result.add("metformin")
     s = re.sub(r"\[.*?\]|nda\d+|abuse-deterrent|mg/(ml|actuat|hr)|unt/ml", " ", s)
-    for part in re.split(r"[/+&]|\band\b", s):
+    for part in re.split(r"[/+&;,]|\b(?:and|with)\b", s):
         part = re.sub(r"^\s*(?:[\d.]+\s*(?:ml|hr|actuat)\s+)*", "", part.strip())
         brand = next(
             (v for k, v in BRANDS.items() if (part + " ").startswith(k + " ")), None

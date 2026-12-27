@@ -127,6 +127,7 @@ INGREDIENTS = frozenset(
         "salmeterol",
         "sertraline",
         "simvastatin",
+        "sitagliptin",
         "sodium chloride",
         "sufentanil",
         "tacrine",
