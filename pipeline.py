@@ -106,7 +106,8 @@ def ingest(root, c, key, shift=True):
                 check = """when value is null then 'missing result'
      when quantitative and (factor is null or u<>canonical) then 'unsupported unit'
      when quantitative and (num is null or not isfinite(num)) then 'invalid number'"""
-                extra = """,case when quantitative then num end as result,case when quantitative then u end as unit,quantitative as is_numeric"""
+                extra = """,case when quantitative then num end as result,case when quantitative then u end as unit,quantitative as is_numeric,
+               case when not quantitative and lower(trim(value)) in ('positive','negative','yes','no','normal','abnormal','present','absent','detected','not detected','never smoker') then lower(trim(value)) end as category"""
             q(f"""create or replace temp table assessed as select *,case
     when repeat_no>1 then 'duplicate' when p is null then 'unknown patient'
     when (code is null and not {med}) or not regexp_full_match(code,'[0-9A-Za-z.-]{{1,32}}') then 'invalid code'
@@ -196,6 +197,14 @@ def ingest(root, c, key, shift=True):
         if name == "observations":
             stats[name]["converted"] = q(
                 "select count(*) from assessed where issue is null and quantitative and (units<>u or factor<>1)"
+            ).fetchone()[0]
+        if name == "observations":
+            q("""create table quarantine as select p,seq ordinal,d+delta day_at,code,
+              case when isfinite(try_cast(value as double)) then try_cast(value as double) end measurement,
+              case when units in ('mL/min','g/L','g/dL','mg/dL','U/L','%','kg','[iU]/L','mL/min/{1.73_m2}') then units end source_unit,
+              issue from assessed where issue='unsupported unit'""")
+            stats[name]["profile"]["Coded categories"] = q(
+                "select count(*) from observations where category is not null"
             ).fetchone()[0]
         q("drop table assessed;drop table ranked;drop table src")
     q("create table ledger as select * from audit")
