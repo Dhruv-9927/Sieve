@@ -1505,3 +1505,124 @@ select:focus,
     flex-wrap: wrap;
   }
 }
+/* Certificate and verification register */
+.certificate {
+  position: relative;
+  background: #f6ede3;
+  border: 1px solid #e9dacc;
+  padding: 32px;
+  padding-right: 24%;
+}
+.certificate h2 {
+  font: 550 12px "Inter Variable";
+  text-transform: uppercase;
+  letter-spacing: 0.13em;
+  color: #8c4b43;
+}
+.certificate h3 {
+  font: 420 clamp(30px, 3.1vw, 48px) var(--serif);
+  letter-spacing: -0.04em;
+}
+.certificate small {
+  font: 12px/1.55 monospace;
+  max-width: 74ch;
+  margin-top: 7px;
+}
+.certificate button {
+  background: #fffaf5;
+  border-color: #dbc9bb;
+}
+.certificate button:hover {
+  background: #ffebdf;
+}
+.seal {
+  position: absolute;
+  right: 4%;
+  top: 50%;
+  transform: translateY(-50%);
+  color: #854059;
+  width: 17%;
+}
+.page4 .metrics {
+  border: 0;
+  background: none;
+  padding: 6px 0;
+}
+.page4 .folio + div {
+  margin-top: 5px;
+}
+.page4 .split {
+  grid-template-columns: minmax(0, 1.1fr) minmax(0, 1fr);
+}
+.page4 .check {
+  margin: 0;
+  padding: 14px 0;
+}
+.page4 .check[open] {
+  background: #faf2ea;
+  padding: 16px;
+  border: 0;
+  border-radius: 10px;
+}
+.page4 summary {
+  font-size: 14px;
+}
+.page4 .check strong {
+  font-weight: 480;
+}
+.page4 .check .ok {
+  white-space: nowrap;
+}
+.canary {
+  background: #f4edea;
+  border: none;
+}
+.canary h2 {
+  margin-bottom: 12px;
+}
+.canary strong {
+  margin: 9px 0;
+  color: #345945;
+}
+.canary h2.mt-5 {
+  margin-top: 23px;
+  padding-top: 23px;
+  border-top: 1px solid #dccaca;
+}
+.audit-label {
+  display: flex;
+  gap: 14px;
+  align-items: center;
+  font-size: 11px;
+  text-transform: uppercase;
+  letter-spacing: 0.14em;
+  color: #8c4b43;
+  font-weight: 600;
+}
+.audit-label:after {
+  content: "";
+  height: 1px;
+  background: var(--line);
+  flex: 1;
+}
+@media (max-width: 1100px) {
+  .page4 .split {
+    grid-template-columns: minmax(0, 1fr);
+  }
+}
+@media (max-width: 660px) {
+  .certificate {
+    padding: 20px;
+  }
+  .seal {
+    display: none;
+  }
+  .page4 h2 {
+    font-size: 22px;
+  }
+}
+@media print {
+  .certificate {
+    break-after: page;
+  }
+}

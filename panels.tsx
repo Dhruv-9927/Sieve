@@ -296,6 +296,7 @@ export function Panels({ page, meta, go }: any) {
       {page === 4 && (
         <>
           <Evidence />
+          <div className="audit-label">Isolated safety fixture</div>
           <div className="metrics">
             {[
               ["Canary markers", audit.markers],
@@ -326,13 +327,14 @@ export function Panels({ page, meta, go }: any) {
             </section>
             <div className="grid gap-5 content-start">
               <section>
+                <span className="folio">Full dataset</span>
                 <h2>Unchanged answers</h2>
                 <Checks rows={tests} />
                 <small>
                   Full input reruns · python sieve.py invariants --data-dir PATH
                 </small>
               </section>
-              <section>
+              <section className="canary">
                 <h2>Full dataset canary</h2>
                 {audit.full ? (
                   <>

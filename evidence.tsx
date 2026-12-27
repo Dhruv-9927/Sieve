@@ -7,7 +7,28 @@ export function Evidence() {
     api("certificate").then(load);
   }, []);
   return (
-    <section>
+    <section className="certificate">
+      {doc?.status === "Passed" && (
+        <svg
+          className="seal"
+          viewBox="-100 -100 200 200"
+          fill="none"
+          stroke="currentColor"
+          aria-hidden="true"
+        >
+          {Array.from({ length: 30 }, (_, i) => (
+            <ellipse
+              key={i}
+              transform={`rotate(${i * 6})`}
+              rx="58"
+              ry="91"
+              strokeWidth=".65"
+            />
+          ))}
+          <circle r="49" />
+          <path d="M-22 0L-6 15L23 -17" strokeWidth="4" />
+        </svg>
+      )}
       <h2>Dataset acceptance certificate</h2>
       {doc?.version ? (
         <>
