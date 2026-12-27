@@ -48,6 +48,12 @@ def test_operator_only(tmp_path):
     )
     with TestClient(create(tmp_path)) as api:
         assert api.get("/api/overview").json()["files"]["patients"]["rejected"] is None
+        assert (
+            api.get("/api/overview").json()["files"]["patients"]["profile"][
+                "Dates standardized"
+            ]
+            is None
+        )
         assert api.get("/operator/" + report.name).status_code == 404
 
 

@@ -132,8 +132,8 @@ function Result({ r }: any) {
         </h2>
         <p>
           This request did not meet the release policy. Sieve protects small
-          groups, their complements and intersections with prior releases. Use
-          broader criteria.
+          groups and their complements. Strict mode also checks earlier releases.
+          Try broader criteria.
         </p>
       </section>
     );

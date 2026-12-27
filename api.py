@@ -63,6 +63,8 @@ def create(home=Path(".sieve"), fixture=False, *, strict=False):
         clean = json.loads(json.dumps(meta))
         for f in clean["files"].values():
             if f["total"] < MINIMUM or 0 < f["total"] - f["accepted"] < MINIMUM:
+                f["profile"] = {key: None for key in f.get("profile", {})}
+                f["rules"] = {key: None for key in f["rules"]}
                 for k in ("total", "accepted", "duplicates", "rejected"):
                     f[k] = None
             f["profile"] = {
@@ -72,7 +74,10 @@ def create(home=Path(".sieve"), fixture=False, *, strict=False):
             for k in ("duplicates", "rejected", "converted"):
                 if f.get(k) and f[k] < MINIMUM:
                     f[k] = None
-            f["rules"] = {k: v if v >= MINIMUM else None for k, v in f["rules"].items()}
+            f["rules"] = {
+                k: v if v is not None and v >= MINIMUM else None
+                for k, v in f["rules"].items()
+            }
         return dict(**clean, primary=primary, minimum=MINIMUM, strict=strict)
 
     @app.get("/api/catalog")
