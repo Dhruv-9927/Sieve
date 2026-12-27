@@ -110,7 +110,7 @@ def ingest(root, c, key, shift=True):
                 check = "when coalesce(len(drug),0)=0 then 'unmapped drug'"
             if lab:
                 q(
-                    "create temp table conversions(code varchar,units varchar,u varchar,factor double)"
+                    "create temp table conversions(code varchar,units varchar,u varchar,factor decimal(2,1))"
                 )
                 pairs = [
                     (k, v, *unit(k, v))
@@ -129,7 +129,7 @@ def ingest(root, c, key, shift=True):
     when (code is null and not {med}) or not regexp_full_match(code,'[0-9A-Za-z.-]{{1,32}}') then 'invalid code'
     when d is null or d<b then 'invalid date' {check} end issue from
     (select *,calendar({"date" if lab else "start"}) d,calendar(stop) e
-    {", (code='4548-4' or lower(coalesce(type,'numeric'))='numeric') quantitative,try_cast(value as double)*factor num" if lab else ""}
+    {", (code='4548-4' or lower(coalesce(type,'numeric'))='numeric') quantitative,try_cast(value as decimal(36,24))*factor num" if lab else ""}
     from ranked r left join people on patient=id {join})""")
             if lab:
                 # Only otherwise acceptable, distinct measurements vote.
@@ -232,7 +232,7 @@ def ingest(root, c, key, shift=True):
             ).fetchone()[0]
         if name == "observations":
             q("""create table quarantine as select p,seq ordinal,d+delta day_at,code,
-              case when isfinite(try_cast(value as double)) then try_cast(value as double) end measurement,
+              try_cast(value as decimal(36,24)) measurement,
               case when units in ('mL/min','g/L','g/dL','mg/dL','U/L','%','kg','[iU]/L','mL/min/{1.73_m2}') then units end source_unit,
               issue from assessed where issue='unsupported unit'""")
             stats[name]["profile"]["Coded categories"] = q(

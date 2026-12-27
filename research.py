@@ -4,6 +4,7 @@ from typing import Literal
 from policy import MINIMUM, visible
 import json, os, hashlib
 from datetime import datetime, timezone
+from decimal import Decimal
 
 
 class Query(BaseModel):
@@ -156,7 +157,11 @@ def cohorts(c, x):
         add("Eligible lab test", select(sql, x.lab))
         add(
             "Result threshold",
-            select(sql + " and result " + x.operator + " ?", x.lab, x.threshold),
+            select(
+                sql + " and result " + x.operator + " ?",
+                x.lab,
+                Decimal(str(x.threshold)),
+            ),
         )
     return stages
 
