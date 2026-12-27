@@ -1,5 +1,6 @@
 from pydantic import BaseModel, ConfigDict, model_validator
 from typing import Literal
+from policy import MINIMUM, visible
 import json, os, hashlib
 from datetime import datetime, timezone
 
@@ -157,28 +158,42 @@ class Guard:
     """Split the population by every released query. No nonempty cell may fall below k."""
 
     def __init__(self, universe, home=None, version=""):
-        self.path = home / ("history-" + version + ".json") if home else None
+        self.version = version
+        population = hashlib.sha256(json.dumps(sorted(universe)).encode()).hexdigest()
+        self.path = home / ("population-" + population + ".json") if home else None
+        self.archive = []
         self.universe = universe
         self.cells = [universe]
         self.receipts = []
-        if self.path and self.path.exists():
-            saved = json.loads(self.path.read_text())
+        if self.path:
+            legacy = home / ("history-" + version + ".json")
+            source = self.path if self.path.exists() else legacy
+            if not source.exists():
+                return
+            saved = json.loads(source.read_text())
             self.cells = list(map(set, saved["cells"]))
             if set().union(*self.cells) != universe:
                 raise ValueError("inconsistent history")
-            self.receipts = saved["receipts"]
+            self.receipts = [
+                r
+                for r in saved["receipts"]
+                if r["version"] == version
+                and r.get("pipeline") == "2.0"
+                and r.get("minimum") == MINIMUM
+            ]
+            self.archive = [r for r in saved["receipts"] if r not in self.receipts]
 
     def release(self, group, parent=None):
         if (
-            len(group) < 10
+            len(group) < MINIMUM
             or not group <= self.universe
-            or (parent is not None and 0 < len(parent - group) < 10)
+            or (parent is not None and 0 < len(parent - group) < MINIMUM)
         ):
             return None
         candidate = []
         for cell in self.cells:
             for block in (cell & group, cell - group):
-                if 0 < len(block) < 10:
+                if 0 < len(block) < MINIMUM:
                     return None
                 if block:
                     candidate.append(block)
@@ -190,7 +205,10 @@ class Guard:
             tmp = self.path.with_suffix(".tmp")
             tmp.write_text(
                 json.dumps(
-                    dict(cells=[sorted(x) for x in self.cells], receipts=self.receipts)
+                    dict(
+                        cells=[sorted(x) for x in self.cells],
+                        receipts=self.archive + self.receipts,
+                    )
                 )
             )
             os.replace(tmp, self.path)
@@ -213,7 +231,8 @@ def run(c, x, guard, meta, record=True):
         stages=[dict(label=s[0], count=v) for s, v in zip(stages, values)],
         query=x.model_dump(),
         version=meta["version"],
-        pipeline="1.0",
+        pipeline="2.0",
+        minimum=MINIMUM,
         verified=x == Query() and meta["verified"],
         time=datetime.now(timezone.utc).isoformat(),
     )

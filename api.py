@@ -1,4 +1,5 @@
 import json, threading
+from policy import MINIMUM, visible
 from pathlib import Path
 from fastapi import FastAPI, HTTPException
 from fastapi.exceptions import RequestValidationError
@@ -49,18 +50,18 @@ def create(home=Path(".sieve"), fixture=False):
     def overview():
         clean = json.loads(json.dumps(meta))
         for f in clean["files"].values():
-            if f["total"] < 10 or 0 < f["total"] - f["accepted"] < 10:
+            if f["total"] < MINIMUM or 0 < f["total"] - f["accepted"] < MINIMUM:
                 for k in ("total", "accepted", "duplicates", "rejected"):
                     f[k] = None
             f["profile"] = {
-                k: v if not v or v >= 10 else None
+                k: v if not v or v >= MINIMUM else None
                 for k, v in f.get("profile", {}).items()
             }
             for k in ("duplicates", "rejected", "converted"):
-                if f.get(k) and f[k] < 10:
+                if f.get(k) and f[k] < MINIMUM:
                     f[k] = None
-            f["rules"] = {k: v if v >= 10 else None for k, v in f["rules"].items()}
-        return dict(**clean, primary=primary)
+            f["rules"] = {k: v if v >= MINIMUM else None for k, v in f["rules"].items()}
+        return dict(**clean, primary=primary, minimum=MINIMUM)
 
     @app.get("/api/catalog")
     def options():

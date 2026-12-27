@@ -253,7 +253,7 @@ function Overview({ meta, go }: any) {
               "Date protection",
               meta.shifted ? "Event ages preserved" : "Shifting disabled",
             ],
-            ["Release policy", "Minimum of 10 patients"],
+            ["Release policy", "Minimum of "+meta.minimum+" patients"],
           ].map(([t, s], i) => (
             <article key={t}>
               <em>{i === 0 && !r.verified ? <LockKeyhole /> : <Check />}</em>
