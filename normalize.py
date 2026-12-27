@@ -1,4 +1,5 @@
 import re
+from vocabulary import INGREDIENTS
 
 # Brand-only labels present in the supplied synthetic formulary.
 BRANDS = {
@@ -43,7 +44,7 @@ def ingredients(label):
             part,
         )[0].strip()
         generic = re.sub(
-            r" (hydrochloride|hydrocholoride|hcl|monohydrate)$", "", generic
+            r" (hydrochloride|hydrocholoride|bitartrate|hcl|monohydrate)$", "", generic
         )
         if part.startswith("vitamin b 12"):
             generic = "vitamin b12"
@@ -63,3 +64,17 @@ def unit(code, u):
     if code == "33914-3":
         return ("mL/min/{1.73_m2}", 1 if u == "mL/min/{1.73_m2}" else None)
     return u, 1 if u else None
+
+
+def classify(label):
+    names = ingredients(label)
+    approved = [n for n in names if n in INGREDIENTS]
+    if not approved:
+        return [], "unresolved"
+    if len(approved) < len(names):
+        return approved, "ambiguous"
+    if len(approved) > 1:
+        return approved, "combination"
+    if any((label.lower() + " ").startswith(k + " ") for k in BRANDS):
+        return approved, "brand"
+    return approved, "ingredient"

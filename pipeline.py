@@ -1,7 +1,7 @@
 import duckdb, hmac, hashlib, json, secrets, os, tempfile
 from pathlib import Path
 from datetime import datetime, timezone
-from normalize import ingredients, unit
+from normalize import classify, unit
 from raw import FILES, reference
 
 
@@ -77,17 +77,19 @@ def ingest(root, c, key, shift=True):
             med = name == "medications"
             extra = join = check = ""
             if med:
-                q("create temp table drugs(description varchar,drug varchar[])")
+                q(
+                    "create temp table drugs(description varchar,drug varchar[],confidence varchar)"
+                )
                 pairs = [
-                    (s, ingredients(s))
+                    (s, *classify(s))
                     for (s,) in q(
                         "select distinct description from src where description is not null"
                     ).fetchall()
                 ]
                 if pairs:
-                    c.executemany("insert into drugs values (?,?)", pairs)
+                    c.executemany("insert into drugs values (?,?,?)", pairs)
                 join = "left join drugs using(description)"
-                extra = ",drug"
+                extra = ",drug,confidence"
                 check = "when coalesce(len(drug),0)=0 then 'unmapped drug'"
             if lab:
                 q(
@@ -161,6 +163,8 @@ def ingest(root, c, key, shift=True):
             if not lab:
                 counters["Open stop dates"] = "stop is null"
             if med:
+                for level in ("ingredient", "brand", "combination", "ambiguous"):
+                    counters[level.title() + " mappings"] = f"confidence='{level}'"
                 counters["Missing code retained"] = "code is null"
                 counters.update(
                     {
@@ -182,6 +186,13 @@ def ingest(root, c, key, shift=True):
                 ).fetchone()[0]
                 for k, v in counters.items()
             }
+        if name == "medications":
+            stats[name]["profile"]["Distinct source descriptions"] = q(
+                "select count(*) from drugs"
+            ).fetchone()[0]
+            stats[name]["profile"]["Distinct generic ingredients"] = q(
+                "select count(*) from (select distinct unnest(drug) from medications)"
+            ).fetchone()[0]
         if name == "observations":
             stats[name]["converted"] = q(
                 "select count(*) from assessed where issue is null and quantitative and (units<>u or factor<>1)"
