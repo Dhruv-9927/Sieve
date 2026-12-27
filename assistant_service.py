@@ -1,6 +1,6 @@
 """Keyless intent router with grounded replies and optional external classification."""
 
-import os, re, math, json
+import os, re, math
 from collections import Counter
 import httpx
 from pydantic import BaseModel, ConfigDict, Field
