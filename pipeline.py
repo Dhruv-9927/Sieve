@@ -118,10 +118,9 @@ def ingest(root, c, key, shift=True):
                 ]
                 if pairs:
                     c.executemany("insert into conversions values(?,?,?,?)", pairs)
-                join = """left join conversions using(code,units)
-     left join (select code, mode(u order by u) canonical from src join conversions using(code,units) where factor is not null and (lower(coalesce(type,'numeric'))='numeric' or code='4548-4') group by code) using(code)"""
+                join = "left join conversions using(code,units)"
                 check = """when value is null then 'missing result'
-     when quantitative and (factor is null or u<>canonical) then 'unsupported unit'
+     when quantitative and factor is null then 'unsupported unit'
      when quantitative and (num is null or not isfinite(num)) then 'invalid number'"""
                 extra = """,case when quantitative then num end as result,case when quantitative then u end as unit,quantitative as is_numeric,
                case when not quantitative and lower(trim(value)) in ('positive','negative','yes','no','normal','abnormal','present','absent','detected','not detected','never smoker') then lower(trim(value)) end as category"""
@@ -132,6 +131,21 @@ def ingest(root, c, key, shift=True):
     (select *,calendar({"date" if lab else "start"}) d,calendar(stop) e
     {", (code='4548-4' or lower(coalesce(type,'numeric'))='numeric') quantitative,try_cast(value as double)*factor num" if lab else ""}
     from ranked r left join people on patient=id {join})""")
+            if lab:
+                # Only otherwise acceptable, distinct measurements vote.
+                # Work on normalized units so compatible conversions count together.
+                q("""update assessed as a set issue='unsupported unit'
+                     from (
+                         select code, u as canonical
+                         from assessed
+                         where issue is null and quantitative
+                         group by code,u
+                         qualify row_number() over (
+                             partition by code order by count(*) desc,u asc
+                         )=1
+                     ) as chosen
+                     where a.code=chosen.code and a.issue is null
+                       and a.quantitative and a.u<>chosen.canonical""")
             q(
                 f"""create table {name} as select p,code,d+delta day_at,e+delta stop_at,years(b,d) age_at,years(b,e) stop_age {extra} from assessed where issue is null"""
             )
