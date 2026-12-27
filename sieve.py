@@ -8,15 +8,23 @@ from api import create
 def main():
     p = argparse.ArgumentParser()
     p.add_argument(
-        "action", choices=["run", "serve", "test-safety", "invariants", "canary"]
+        "action",
+        choices=["run", "serve", "test-safety", "invariants", "canary", "judge"],
     )
     p.add_argument("--data-dir", type=Path)
     p.add_argument("--home", type=Path, default=Path(".sieve"))
     p.add_argument("--port", type=int, default=8787)
     p.add_argument("--browser", action="store_true")
+    p.add_argument("--archive", type=Path)
     a = p.parse_args()
-    if a.action in ("run", "invariants", "canary") and not a.data_dir:
+    if a.action in ("run", "invariants", "canary", "judge") and not a.data_dir:
         p.error("--data-dir required")
+    if a.action == "judge":
+        from judge import judge
+
+        if judge(a.data_dir, a.home, a.archive, a.browser)["status"] != "Passed":
+            raise SystemExit(1)
+        return
     if a.action == "canary":
         from canary import audit_copy
 

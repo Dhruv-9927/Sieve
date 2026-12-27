@@ -57,6 +57,18 @@ def create(home=Path(".sieve"), fixture=False):
         except ValueError:
             return {"valid": False}
 
+    @app.get("/api/certificate")
+    def certificate():
+        path = home / f"certificate-{meta['version']}.json"
+        if not path.exists():
+            return {}
+        data = json.loads(path.read_text())
+        return (
+            data
+            if data.get("minimum") == MINIMUM and data["created"] >= meta["created"]
+            else {}
+        )
+
     @app.get("/api/health")
     def health():
         return {"ready": True}
