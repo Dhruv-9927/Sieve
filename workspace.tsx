@@ -246,6 +246,14 @@ function Explorer({ meta }: any) {
       <div className="split explorer">
         <section>
           <h2>Eligibility criteria</h2>
+          <Shortcut
+            {...{ cat, initial }}
+            apply={(q: any) => {
+              set(q);
+              result(null);
+              fail("");
+            }}
+          />
           <fieldset disabled={busy}>
             {field("diagnosis", "Diagnosis · SNOMED", ["", ...cat.diagnosis])}
             {field("drug", "Generic ingredient", ["", ...cat.drug])}
@@ -316,3 +324,5 @@ export function Workspace(props: any) {
 }
 
 import { Panels } from "./panels";
+
+import { Shortcut } from "./shortcut";

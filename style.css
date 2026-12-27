@@ -524,3 +524,27 @@ article strong + p {
     display: none;
   }
 }
+details {
+  margin: 0 0 18px;
+  font-size: 13px;
+}
+summary {
+  font-weight: 530;
+  color: var(--ink);
+  cursor: pointer;
+}
+details p,
+details form {
+  margin: 10px 0;
+}
+details form {
+  display: flex;
+  gap: 8px;
+}
+details input {
+  min-width: 0;
+  flex: 1;
+  border: 1px solid var(--line);
+  border-radius: 7px;
+  padding: 9px;
+}
