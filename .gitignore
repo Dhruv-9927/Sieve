@@ -17,3 +17,7 @@ dist/
 *.mp4
 *.pdf
 *.png
+
+*.sqlite3*
+*.tfstate*
+.terraform/

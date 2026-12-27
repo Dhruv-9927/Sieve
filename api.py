@@ -17,6 +17,9 @@ def create(home=Path(".sieve"), fixture=False):
 
     app.state.channels = set()
     app.include_router(router)
+    from chain import Chain
+
+    chain = Chain(home)
     lock = threading.RLock()
     with duckdb.connect(str(home / "clinical.duckdb"), read_only=True) as c:
         meta = json.loads(c.execute("select document from metadata").fetchone()[0])
@@ -46,6 +49,13 @@ def create(home=Path(".sieve"), fixture=False):
             "default-src 'self'; style-src 'self' 'unsafe-inline'; img-src 'self' data:; frame-ancestors 'none'"
         )
         return res
+
+    @app.get("/api/chain")
+    def chain_status():
+        try:
+            return chain.status()
+        except ValueError:
+            return {"valid": False}
 
     @app.get("/api/health")
     def health():
@@ -117,7 +127,9 @@ def create(home=Path(".sieve"), fixture=False):
             if getattr(x, k) and getattr(x, k) not in cat[k]:
                 raise HTTPException(422, "Unavailable clinical filter")
         with lock, duckdb.connect(str(home / "clinical.duckdb"), read_only=True) as c:
-            return run(c, x, guard, meta)
+            reply = run(c, x, guard, meta)
+            chain.append("Research request", reply)
+            return reply
 
     @app.get("/api/receipts")
     def receipts():
@@ -163,6 +175,7 @@ def create(home=Path(".sieve"), fixture=False):
         with lock:
             data = lab()
             (home / "audit.json").write_text(json.dumps(data))
+            chain.append("Safety tests", data)
             return assurance()
 
     @app.post("/api/chat")
