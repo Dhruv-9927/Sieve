@@ -1748,6 +1748,9 @@ select:focus,
   color: var(--ink);
 }
 @media (max-width: 1080px) {
+  .collection {
+    grid-template-columns: minmax(0, 1fr);
+  }
   .collection > section:first-child {
     max-height: 320px;
   }
@@ -1897,5 +1900,35 @@ select:focus,
   }
   .content :is(button, summary, details) {
     scroll-margin-top: 85px;
+  }
+}
+
+.collection h2,
+.outcome {
+  flex-wrap: wrap;
+}
+.outcome > div {
+  min-width: 0;
+  overflow-wrap: anywhere;
+}
+.receipt .check strong {
+  overflow-wrap: anywhere;
+  min-width: 0;
+}
+.collection .record > div {
+  min-width: 0;
+}
+.collection .record small {
+  overflow-wrap: anywhere;
+}
+@media (max-width: 380px) {
+  .collection .record {
+    flex-wrap: wrap;
+  }
+  .receipt .outcome {
+    gap: 5px;
+  }
+  .collection h2 {
+    overflow-wrap: anywhere;
   }
 }
