@@ -343,9 +343,10 @@ export function Panels({ page, meta, go }: any) {
                 <h2 className="mt-5">How the probes work</h2>
                 <p>
                   The runner plants synthetic identifiers and scans stored
-                  tables, captured output, errors and API responses. It checks
-                  related queries against a synthetic population, including a
-                  group containing one patient.
+                  tables, captured output, errors and API responses. It runs the
+                  attack demo in strict mode, checking related queries against a
+                  synthetic population, including a group containing one
+                  patient.
                 </p>
               </section>
             </div>

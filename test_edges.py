@@ -50,6 +50,14 @@ def test_custom_scope(tmp_path):
             ["test" + str(i), "2021-01-01", "123-4", "yes", "", "text"],
         )
     build(tmp_path, tmp_path)
+    payload = {"lab": "123-4", "category": "yes"}
+    with TestClient(create(tmp_path)) as client:
+        assert not client.get("/api/overview").json()["strict"]
+        assert client.post("/api/query", json=payload).json()["count"] == 20
+        client.get("/api/sensitivity").raise_for_status()
+        assert client.post("/api/query", json=payload).json()["count"] == 20
+    with TestClient(create(tmp_path)) as client:
+        assert client.post("/api/query", json=payload).json()["count"] == 20
     with TestClient(create(tmp_path, strict=True)) as t:
         assert "999999" not in t.get("/api/catalog").text
         assert t.get("/api/research/primary").json()["count"] == 21
