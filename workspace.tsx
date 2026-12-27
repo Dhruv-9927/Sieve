@@ -53,7 +53,8 @@ function Choice({ name, label, list, x, change }: any) {
     any: "Any day",
     lab: "Lab test",
     medication: "First prescription",
-    diagnosis: "Diagnosis",
+    diagnosis: "Any diagnosis",
+    first_diagnosis: "First diagnosis",
   };
   return (
     <label>
@@ -183,6 +184,9 @@ function Result({ r }: any) {
     </section>
   );
 }
+function anchorKey(at: string) {
+  return at === "medication" ? "drug" : at === "first_diagnosis" ? "diagnosis" : at;
+}
 function Explorer({ meta }: any) {
   const initial = meta.primary.query || {
     drug: "metformin",
@@ -210,7 +214,7 @@ function Explorer({ meta }: any) {
     if (name === "lab") next.threshold = v === "4548-4" ? 5.7 : 5;
     if (!next.lab || !next.drug) next.timing = "any";
     if (next.timing === "any") next.window = 0;
-    if (!next[next.at === "medication" ? "drug" : next.at])
+    if (!next[anchorKey(next.at)])
       next.at = next.drug ? "medication" : next.diagnosis ? "diagnosis" : "lab";
     set(next);
     result(null);
@@ -258,8 +262,8 @@ function Explorer({ meta }: any) {
               {field(
                 "at",
                 "Age at",
-                ["medication", "diagnosis", "lab"].filter(
-                  (a) => x[a === "medication" ? "drug" : a],
+                ["medication", "diagnosis", "first_diagnosis", "lab"].filter(
+                  (a) => x[anchorKey(a)],
                 ),
               )}
             </div>

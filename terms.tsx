@@ -80,7 +80,7 @@ export function Preview({ x, cat }: any) {
         x.age +
         (x.maximum === 120 ? " or older" : " to " + x.maximum) +
         " at " +
-        (x.at === "medication" ? "first prescription" : x.at),
+        (x.at === "medication" ? "first prescription" : x.at === "first_diagnosis" ? "first recorded diagnosis" : x.at === "diagnosis" ? "any matching diagnosis" : x.at),
     );
   if (x.lab)
     rules.push(

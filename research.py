@@ -15,7 +15,7 @@ class Query(BaseModel):
     operator: Literal[">", ">=", "<", "<="] = ">"
     age: int = 18
     maximum: int = 120
-    at: Literal["medication", "diagnosis", "lab"] = "medication"
+    at: Literal["medication", "diagnosis", "first_diagnosis", "lab"] = "medication"
     timing: Literal["after", "before", "any"] = "after"
     window: Literal[0, 30, 90, 180, 365] = 0
 
@@ -28,6 +28,7 @@ class Query(BaseModel):
         if (self.age or self.maximum != 120) and not {
             "medication": self.drug,
             "diagnosis": self.diagnosis,
+            "first_diagnosis": self.diagnosis,
             "lab": self.lab,
         }[self.at]:
             raise ValueError("anchor")
@@ -156,7 +157,14 @@ def cohorts(c, x):
                 "Age at initiation",
                 select("select p from starts where " + limit("medication")),
             )
-    if x.diagnosis:
+    if x.diagnosis and x.at == "first_diagnosis":
+        # Rank the matching code before applying age bounds.
+        add("First recorded diagnosis", select(
+            "select p from (select p,arg_min(age_at,day_at) age_at "
+            "from conditions where code=? group by p) where " + limit("first_diagnosis"),
+            x.diagnosis,
+        ))
+    elif x.diagnosis:
         add(
             "Diagnosis criteria",
             select(
