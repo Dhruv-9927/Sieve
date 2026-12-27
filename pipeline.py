@@ -107,7 +107,7 @@ def ingest(root, c, key, shift=True):
                 extra = """,case when quantitative then num end as result,case when quantitative then u end as unit,quantitative as is_numeric"""
             q(f"""create or replace temp table assessed as select *,case
     when repeat_no>1 then 'duplicate' when p is null then 'unknown patient'
-    when code is null or not regexp_full_match(code,'[0-9A-Za-z.-]{{1,32}}') then 'invalid code'
+    when (code is null and not {med}) or not regexp_full_match(code,'[0-9A-Za-z.-]{{1,32}}') then 'invalid code'
     when d is null or d<b then 'invalid date' {check} end issue from
     (select *,calendar({"date" if lab else "start"}) d,calendar(stop) e
     {", (code='4548-4' or lower(coalesce(type,'numeric'))='numeric') quantitative,try_cast(value as double)*factor num" if lab else ""}
@@ -161,6 +161,7 @@ def ingest(root, c, key, shift=True):
             if not lab:
                 counters["Open stop dates"] = "stop is null"
             if med:
+                counters["Missing code retained"] = "code is null"
                 counters.update(
                     {
                         "Ingredient mappings": "len(drug)>0",

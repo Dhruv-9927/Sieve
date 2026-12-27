@@ -41,7 +41,10 @@ def reference(root, token):
     diabetes = {
         r["patient"]
         for r in rows(root, "conditions")
-        if r["code"] == "44054006" and day(r["start"])
+        if r["code"] == "44054006"
+        and r["patient"] in births
+        and (event := day(r["start"]))
+        and event >= births[r["patient"]]
     }
     first = {}
     for r in rows(root, "medications"):
@@ -49,9 +52,10 @@ def reference(root, token):
         if (
             p in births
             and p in diabetes
-            and r["code"]
+            and (not r["code"] or re.fullmatch("[0-9A-Za-z.-]{1,32}", r["code"]))
             and re.search(r"\bmetformin\b", r["description"], re.I)
             and (d := day(r["start"]))
+            and d >= births[p]
         ):
             first[p] = min(d, first.get(p, d))
     good = set()
