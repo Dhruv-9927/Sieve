@@ -11,7 +11,7 @@ from assurance import lab
 from assistant_service import answer, Chat
 
 
-def create(home=Path(".sieve"), fixture=False):
+def create(home=Path(".sieve"), fixture=False, *, strict=False):
     app = FastAPI(docs_url=None, redoc_url=None, openapi_url=None)
     from simulation import router
 
@@ -25,7 +25,7 @@ def create(home=Path(".sieve"), fixture=False):
         meta = json.loads(c.execute("select document from metadata").fetchone()[0])
         cat = catalog(c)
         population = {r[0] for r in c.execute("select p from patients").fetchall()}
-        guard = Guard(population, home, meta["version"])
+        guard = Guard(population, home, meta["version"], strict=strict)
         primary = run(c, Query(), guard, meta, False)
         if primary.get("verified") and not any(r["verified"] for r in guard.receipts):
             guard.receipts.append(primary)
@@ -88,7 +88,7 @@ def create(home=Path(".sieve"), fixture=False):
                 if f.get(k) and f[k] < MINIMUM:
                     f[k] = None
             f["rules"] = {k: v if v >= MINIMUM else None for k, v in f["rules"].items()}
-        return dict(**clean, primary=primary, minimum=MINIMUM)
+        return dict(**clean, primary=primary, minimum=MINIMUM, strict=strict)
 
     @app.get("/api/catalog")
     def options():
@@ -158,10 +158,13 @@ def create(home=Path(".sieve"), fixture=False):
     @app.get("/api/sensitivity")
     def sensitivity():
         with lock, duckdb.connect(str(home / "clinical.duckdb"), read_only=True) as c:
+            # Never let a chart alter ordinary research history. Check adjacent
+            # threshold complements within this request even in standard mode.
+            chart_guard = guard if strict else Guard(population, strict=True)
             return [
                 dict(
                     threshold=v,
-                    count=run(c, Query(threshold=v), guard, meta, False)["count"],
+                    count=run(c, Query(threshold=v), chart_guard, meta, False)["count"],
                 )
                 for v in [5.7, 6, 6.5, 7, 7.5, 8, 9, 10]
             ]

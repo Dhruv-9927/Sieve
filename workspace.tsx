@@ -109,8 +109,7 @@ function Sensitivity() {
             </BarChart>
           </ResponsiveContainer>
           <p>
-            Withheld thresholds have no bar. The same privacy history applies
-            across all charts.
+            Hidden bars protect small groups and differences between thresholds.
           </p>
         </>
       )}

@@ -50,7 +50,7 @@ def test_custom_scope(tmp_path):
             ["test" + str(i), "2021-01-01", "123-4", "yes", "", "text"],
         )
     build(tmp_path, tmp_path)
-    with TestClient(create(tmp_path)) as t:
+    with TestClient(create(tmp_path, strict=True)) as t:
         assert "999999" not in t.get("/api/catalog").text
         assert t.get("/api/research/primary").json()["count"] == 21
         assert (

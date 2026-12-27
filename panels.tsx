@@ -217,7 +217,7 @@ export function Panels({ page, meta, go }: any) {
                 ],
                 [
                   "Related queries",
-                  "Each release partitions prior groups. A proposed split creating a small nonempty group is refused. This history is local to the dataset.",
+                  meta.strict?"Strict mode is on. Releases are checked against prior groups.":"Standard mode protects counts and complements. Persistent history checks are off. The isolated attack demo runs in strict mode.",
                 ],
                 [
                   "Fixed intervals",

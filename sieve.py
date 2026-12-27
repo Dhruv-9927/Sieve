@@ -16,6 +16,11 @@ def main():
     p.add_argument("--port", type=int, default=8787)
     p.add_argument("--browser", action="store_true")
     p.add_argument("--archive", type=Path)
+    p.add_argument(
+        "--strict",
+        action="store_true",
+        help="Enforce persistent cross-query privacy on the server",
+    )
     a = p.parse_args()
     if a.action in ("run", "invariants", "canary", "judge") and not a.data_dir:
         p.error("--data-dir required")
@@ -42,7 +47,12 @@ def main():
     elif a.action == "serve":
         import uvicorn
 
-        uvicorn.run(create(a.home), host="127.0.0.1", port=a.port, access_log=False)
+        uvicorn.run(
+            create(a.home, strict=a.strict),
+            host="127.0.0.1",
+            port=a.port,
+            access_log=False,
+        )
     elif a.action == "test-safety":
         data = lab()
         (a.home).mkdir(exist_ok=True)

@@ -6,6 +6,15 @@ def check(url="http://127.0.0.1:8787/"):
         browser = p.chromium.launch()
         for width in [1440, 390]:
             errors = []
+            charts = []
+            a.on(
+                "request",
+                lambda req: (
+                    charts.append(req.url)
+                    if req.url.endswith("/api/sensitivity")
+                    else None
+                ),
+            )
             a = browser.new_page(viewport=dict(width=width, height=960))
             a.on("pageerror", lambda e: errors.append(str(e)))
             a.goto(url, wait_until="networkidle")
@@ -48,6 +57,7 @@ def check(url="http://127.0.0.1:8787/"):
                     a.get_by_text("Individual request").click()
                     a.get_by_text("Request rejected").wait_for(timeout=3000)
                 if page == "Research explorer":
+                    assert not charts
                     a.get_by_text("Run query").click()
                     a.get_by_text("Run query").wait_for(timeout=3000)
                     with a.expect_download() as d:

@@ -190,17 +190,19 @@ def cohorts(c, x):
 class Guard:
     """Split the population by every released query. No nonempty cell may fall below k."""
 
-    def __init__(self, universe, home=None, version=""):
+    def __init__(self, universe, home=None, version="", *, strict=False):
+        self.strict = strict
         self.version = version
         population = hashlib.sha256(json.dumps(sorted(universe)).encode()).hexdigest()
-        self.path = home / ("population-" + population + ".json") if home else None
+        prefix = "population-" if strict else "standard-"
+        self.path = home / (prefix + population + ".json") if home else None
         self.archive = []
         self.universe = universe
         self.cells = [universe]
         self.receipts = []
         if self.path:
             legacy = home / ("history-" + version + ".json")
-            source = self.path if self.path.exists() else legacy
+            source = self.path if self.path.exists() or not strict else legacy
             if not source.exists():
                 return
             saved = json.loads(source.read_text())
@@ -223,6 +225,10 @@ class Guard:
             or (parent is not None and 0 < len(parent - group) < MINIMUM)
         ):
             return None
+        if 0 < len(self.universe - group) < MINIMUM:
+            return None
+        if not self.strict:
+            return len(group)
         candidate = []
         for cell in self.cells:
             for block in (cell & group, cell - group):
@@ -266,6 +272,7 @@ def run(c, x, guard, meta, record=True):
         version=meta["version"],
         pipeline="2.0",
         minimum=MINIMUM,
+        strict=guard.strict,
         verified=x == Query() and meta["verified"],
         time=datetime.now(timezone.utc).isoformat(),
     )

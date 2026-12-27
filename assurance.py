@@ -148,7 +148,7 @@ def lab():
                 for (name,) in c.execute("show tables").fetchall():
                     surfaces.append(str(c.execute("select * from " + name).fetchall()))
                 # Sweep only planted fixtures through the same release policy.
-                guard = Guard(cohorts(c, Query())[0][1])
+                guard = Guard(cohorts(c, Query())[0][1], strict=True)
                 attempts = blocked = 0
                 for val in [5.7, 6, 6.5, 7, 7.5, 8, 8.5]:
                     group = cohorts(c, Query(threshold=val))[-1][1]
@@ -158,13 +158,13 @@ def lab():
                     else:
                         guard.release(group)
                 u = set(range(41))
-                g = Guard(u)
+                g = Guard(u, strict=True)
                 g.release(set(range(21)))
                 for size in [20, 40, 22, 1, 9]:
                     attempts += 1
                     blocked += g.release(set(range(size))) is None
                 check("Small and complementary cohorts", blocked == attempts)
-            with TestClient(create(home, True)) as client:
+            with TestClient(create(home, True, strict=True)) as client:
                 for route in [
                     "overview",
                     "catalog",
