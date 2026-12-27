@@ -2,6 +2,7 @@
 !*.py
 !*.tsx
 !requirements.txt
+!pytest.ini
 !index.html
 !package.json
 !package-lock.json

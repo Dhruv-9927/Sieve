@@ -9,7 +9,7 @@ FROM python:3.14-slim
 WORKDIR /app
 COPY requirements.txt .
 RUN pip install --no-cache-dir -r requirements.txt && useradd --create-home sieve && mkdir /app/.sieve && chown sieve /app/.sieve
-COPY *.py ./
+COPY *.py pytest.ini ./
 COPY --from=ui /app/dist ./dist
 USER sieve
 ENV PYTHONDONTWRITEBYTECODE=1
