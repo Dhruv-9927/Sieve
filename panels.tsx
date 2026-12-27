@@ -72,7 +72,7 @@ const descriptions = [
   "Review released queries in this dataset version.",
   "Local workspace and display preferences.",
 ];
-export function Panels({ page, meta, go }: any) {
+export function Panels({ page, meta, go, receiptId }: any) {
   const [audit, set] = useState<any>({}),
     [tests, testsSet] = useState([]),
     [busy, wait] = useState(false),
@@ -87,6 +87,12 @@ export function Panels({ page, meta, go }: any) {
         set(a);
         testsSet(t);
         load(r);
+        choose(
+          Math.max(
+            0,
+            r.findIndex((v: any) => v.id === receiptId),
+          ),
+        );
       })
       .catch(() => fail("Could not load workspace records."));
   }, []);
@@ -367,18 +373,19 @@ export function Panels({ page, meta, go }: any) {
         </>
       )}
       {(page === 5 || page === 6) && (
-        <div className={page === 5 ? "split explorer" : ""}>
+        <div className={page === 5 ? "split explorer collection" : "timeline"}>
           <section>
             <h2>
               Released queries <small>{receipts.length} entries</small>
             </h2>
+            {receipts.length === 0 && <p>No released queries yet.</p>}
             {receipts.map((v, i) => (
               <button
-                key={v.id}
+                key={v.id + "-" + i}
                 className={
                   "record " + (i === selected && page === 5 ? "active" : "")
                 }
-                onClick={() => (page === 6 ? go(5) : choose(i))}
+                onClick={() => (page === 6 ? go(5, v.id) : choose(i))}
               >
                 <div>
                   {v.query.drug || v.query.diagnosis || v.query.lab}{" "}
@@ -391,16 +398,22 @@ export function Panels({ page, meta, go }: any) {
                   </small>
                 </div>
                 <span>{fmt(v.count)} patients</span>
+                {page === 6 && <ArrowRight />}
               </button>
             ))}
           </section>
           {page === 5 && r && (
-            <section>
+            <section className="receipt">
               <h2>Receipt · {r.id}</h2>
-              <p>
-                {fmt(r.count)} distinct patients ·{" "}
-                {r.verified ? "Independently verified" : "Custom SQL query"}
-              </p>
+              <div className="outcome">
+                <b>{fmt(r.count)}</b>
+                <div>
+                  Distinct patients
+                  <small>
+                    {r.verified ? "Independently verified" : "Custom SQL query"}
+                  </small>
+                </div>
+              </div>
               {Object.entries(r.query)
                 .filter(([k]) => {
                   if (["operator", "threshold"].includes(k))

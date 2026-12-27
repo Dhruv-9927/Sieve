@@ -372,6 +372,7 @@ function App() {
       Math.max(0, pages.indexOf(decodeURIComponent(location.hash.slice(1)))),
     ),
     [mini, toggle] = state(false),
+    [receiptId, selectReceipt] = state(""),
     [meta, load] = state<any>(),
     [error, fail] = state(false);
   useEffect(() => {
@@ -383,7 +384,8 @@ function App() {
         Math.max(0, pages.indexOf(decodeURIComponent(location.hash.slice(1)))),
       );
   }, []);
-  function go(i: number) {
+  function go(i: number, id = "") {
+    selectReceipt(id);
     location.hash = pages[i];
     set(i);
     window.scrollTo(0, 0);
@@ -458,7 +460,7 @@ function App() {
           ) : page === 0 ? (
             <Overview meta={meta} go={go} />
           ) : (
-            <Workspace key={page} {...{ page, meta, go }} />
+            <Workspace key={page} {...{ page, meta, go, receiptId }} />
           )}
         </div>
       </main>
