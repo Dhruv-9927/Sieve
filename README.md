@@ -81,7 +81,7 @@ For the optional browser smoke test, start the local server, install Playwright 
 
 ## How the answer is built
 
-1. Load every field as text. Fingerprint complete source rows so distinct encounters on a day remain separate. Keep one patient row per ID and refuse conflicting birth dates. Keep missing optional stops. Flag reversed stops and retain their starts.
+1. Load every field as text. Fingerprint complete source rows so distinct encounters on a day remain separate. Reject invalid birth dates before choosing a patient row per ID. Prefer a usable death date, then use the row fingerprint to break ties. Conflicting valid birth days stop publication. Keep missing optional stops. Flag reversed stops and retain their starts.
 2. Parse the original calendar day before any timezone conversion. Compute completed years on each event before applying one consistent patient-specific shift to all dates. A leap-day birthday advances on March 1 in a non-leap year.
 3. Extract generic ingredients across prescriptions, handle known brand-only labels and find metformin as a case-insensitive word in combinations. Use each patient's earliest valid metformin start. Require age at least 18 on that date.
 4. Accept diabetes code 44054006 at any valid date. Require a numeric HbA1c observation with code 4548-4, in percent, strictly above 5.7 on a later calendar day. Count each patient once.

@@ -63,7 +63,7 @@ def ingest(root, c, key, shift=True):
    (select *,sha256(to_json(t)) digest from (select * exclude(seq) from src) t positional join (select seq from src) s)""")
         if name == "patients":
             if q(
-                "select count(*) from (select id from src group by id having count(distinct birthdate)>1)"
+                "select count(*) from (select id from src where id is not null group by id having count(distinct calendar(birthdate))>1)"
             ).fetchone()[0]:
                 raise InputFailure(name, "conflicting birth dates")
             q("create temp table keys(id varchar,p varchar,delta int)")
@@ -81,7 +81,12 @@ def ingest(root, c, key, shift=True):
                 c.executemany("insert into keys values(?,?,?)", data)
             q("""create temp table assessed as select *,case when id is null then 'missing patient'
     when calendar(birthdate) is null then 'invalid date'
-    when row_number() over(partition by id order by digest,seq)>1 then 'duplicate' end as issue from ranked""")
+    -- Invalid dates cannot displace a usable record. Prefer a usable
+    -- optional death date before the deterministic fingerprint tie-break.
+    when row_number() over(partition by id order by
+        calendar(birthdate) is null,
+        coalesce(calendar(deathdate)>=calendar(birthdate),false) desc,
+        digest,seq)>1 then 'duplicate' end as issue from ranked""")
             q("""create temp table people as select id,p,delta,calendar(birthdate) b,calendar(deathdate) death from assessed join keys using(id) where issue is null;
    create table patients as select p,b+delta birth,death+delta death from people""")
         else:
