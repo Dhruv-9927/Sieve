@@ -329,7 +329,9 @@ function Explorer({ meta }: any) {
   );
 }
 import { Guide } from "./guide";
+import { Simulation } from "./simulation";
 export function Workspace(props: any) {
+  if (props.page === 9) return <Simulation />;
   if (props.page === 8) return <Guide {...props} />;
   if (props.page === 1) return <Explorer {...props} />;
   return <Panels {...props} />;

@@ -42,6 +42,7 @@ export const pages = [
   "Activity",
   "Settings",
   "Research assistant",
+  "Simulation lab",
 ];
 const icons = [
   LayoutDashboard,
@@ -53,6 +54,7 @@ const icons = [
   Activity,
   Settings2,
   MessageSquareText,
+  HeartPulse,
 ];
 export const fmt = (n: any) =>
   n == null ? "Withheld" : n.toLocaleString("en-US");
