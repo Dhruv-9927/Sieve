@@ -5,7 +5,7 @@ A local clinical research workspace for the Dumroo healthcare challenge. The pri
 
 ![Sieve clinical research overview](overview.png)
 
-[Live-round guide](LIVE.md) · [Continuous verification](ci/README.md)
+[Architecture and code guide](ARCHITECTURE.md) · [Live-round guide](LIVE.md) · [Continuous verification](ci/README.md)
 
 ## Run the pipeline
 
