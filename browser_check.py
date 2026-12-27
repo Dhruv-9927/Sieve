@@ -18,6 +18,12 @@ def check(url="http://127.0.0.1:8787/"):
             )
             a.on("pageerror", lambda e: errors.append(str(e)))
             a.goto(url, wait_until="networkidle")
+            mode = a.request.get(url.rstrip("/") + "/api/overview").json()["strict"]
+            label = "Strict privacy" if mode else "Standard privacy"
+            a.locator("nav").get_by_role("button", name=label).click()
+            a.get_by_text(label.split()[0] + " mode", exact=False).first.wait_for(
+                timeout=4000
+            )
             for page in [
                 "Data quality",
                 "Privacy center",

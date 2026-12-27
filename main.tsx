@@ -253,7 +253,13 @@ function Overview({ meta, go }: any) {
               "Date protection",
               meta.shifted ? "Event ages preserved" : "Shifting disabled",
             ],
-            ["Release policy", "Minimum of " + meta.minimum + " patients"],
+            [
+              meta.strict ? "Strict privacy" : "Standard privacy",
+              "Minimum " +
+                meta.minimum +
+                " · History checks " +
+                (meta.strict ? "on" : "off"),
+            ],
           ].map(([t, s], i) => (
             <article key={t}>
               <em>{i === 0 && !r.verified ? <LockKeyhole /> : <Check />}</em>
@@ -341,9 +347,23 @@ function App() {
           <span>Workspace</span>
           <ChevronRight />
           {pages[page]}
-          <div className="ml-auto flex items-center gap-2">
-            <i className="on" /> {meta ? "Connected" : "Connecting"}
-          </div>
+          {meta ? (
+            <button
+              className="mode-link"
+              onClick={() => go(3)}
+              title={
+                "Open privacy center · Cross-query history checks " +
+                (meta.strict ? "on" : "off")
+              }
+            >
+              <ShieldCheck />
+              {meta.strict ? "Strict" : "Standard"} privacy
+            </button>
+          ) : (
+            <div className="ml-auto">
+              {error ? "Disconnected" : "Connecting"}
+            </div>
+          )}
         </nav>
         <div className="content">
           {!meta ? (

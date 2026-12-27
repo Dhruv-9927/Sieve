@@ -592,3 +592,23 @@ details input {
 .preview p {
   font-size: 12px;
 }
+
+nav .mode-link {
+  margin: 0 0 0 auto;
+  color: var(--ink);
+  background: #edf7f4;
+  border: 1px solid #d8ebe5;
+  font-size: 12px;
+  padding: 5px 10px;
+  white-space: nowrap;
+}
+nav .mode-link:hover {
+  background: #deefeb;
+}
+@media (max-width: 420px) {
+  nav .mode-link {
+    padding: 4px 6px;
+    font-size: 11px;
+    gap: 4px;
+  }
+}
