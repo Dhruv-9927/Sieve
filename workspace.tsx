@@ -211,7 +211,11 @@ function Explorer({ meta }: any) {
   function change(name: string, v: any) {
     const next = { ...x, [name]: v };
     if (name === "lab") next.category = cat.categorical[v]?.[0] || "";
-    if (name === "lab") next.threshold = v === "4548-4" ? 5.7 : 5;
+    if (name === "lab") {
+      const allowed = cat.thresholds[v] ?? cat.steps;
+      const preferred = v === "4548-4" ? 5.7 : 5;
+      next.threshold = allowed.includes(preferred) ? preferred : allowed[0];
+    }
     if (!next.lab || !next.drug) next.timing = "any";
     if (next.timing === "any") next.window = 0;
     if (!next[anchorKey(next.at)])
@@ -282,7 +286,7 @@ function Explorer({ meta }: any) {
                     {field(
                       "threshold",
                       "Threshold · " + cat.lab[x.lab],
-                      x.lab === "4548-4" ? cat.a1c : cat.steps,
+                      cat.thresholds[x.lab] ?? cat.steps,
                     )}
                   </div>
                 )}
@@ -290,7 +294,7 @@ function Explorer({ meta }: any) {
               <div className="fields">
                 {field("timing", "Lab timing", ["after", "before", "any"])}
                 {x.timing !== "any" &&
-                  field("window", "Within", [0, 30, 90, 180, 365])}
+                  field("window", "Within", cat.windows)}
               </div>
             )}
             <Preview x={x} cat={cat} />

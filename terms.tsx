@@ -7,6 +7,8 @@ const labels: Record<string, string> = {
   "29463-7": "Body weight",
   "8302-2": "Body height",
   "39156-5": "Body mass index",
+  "13457-7": "LDL cholesterol (calculated)",
+  "18262-6": "LDL cholesterol (direct)",
   "718-7": "Hemoglobin",
   "8480-6": "Systolic pressure",
   "8462-4": "Diastolic pressure",

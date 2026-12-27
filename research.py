@@ -1,3 +1,4 @@
+from options import AGES, WINDOWS, BY_LAB, steps
 from pydantic import BaseModel, ConfigDict, model_validator
 from typing import Literal
 from policy import MINIMUM, visible
@@ -17,7 +18,7 @@ class Query(BaseModel):
     maximum: int = 120
     at: Literal["medication", "diagnosis", "first_diagnosis", "lab"] = "medication"
     timing: Literal["after", "before", "any"] = "after"
-    window: Literal[0, 30, 90, 180, 365] = 0
+    window: int = 0
 
     @model_validator(mode="after")
     def validate_query(self):
@@ -32,6 +33,8 @@ class Query(BaseModel):
             "lab": self.lab,
         }[self.at]:
             raise ValueError("anchor")
+        if self.window not in WINDOWS:
+            raise ValueError("window")
         if self.window and self.timing == "any":
             raise ValueError("window requires timing")
         if self.category and not self.lab:
@@ -41,49 +44,6 @@ class Query(BaseModel):
         if self.timing != "any" and self.lab and not self.drug:
             raise ValueError("timing")
         return self
-
-
-AGES = [0, 18, *range(20, 121, 5)]
-
-
-def steps(lab):
-    return (
-        [4, 4.5, 5, 5.5, 5.7, 6, 6.5, 7, 7.5, 8, 8.5, 9, 9.5, 10, 11, 12, 13, 14]
-        if lab == "4548-4"
-        else [
-            0,
-            1,
-            2,
-            3,
-            4,
-            5,
-            10,
-            15,
-            20,
-            25,
-            30,
-            40,
-            50,
-            60,
-            70,
-            80,
-            90,
-            100,
-            110,
-            120,
-            130,
-            140,
-            150,
-            160,
-            180,
-            200,
-            250,
-            300,
-            400,
-            500,
-            1000,
-        ]
-    )
 
 
 def catalog(c):
@@ -123,6 +83,8 @@ def catalog(c):
         },
         categorical=categorical,
         ages=AGES,
+        windows=WINDOWS,
+        thresholds=BY_LAB,
         steps=steps(""),
         a1c=steps("4548-4"),
     )
@@ -159,11 +121,15 @@ def cohorts(c, x):
             )
     if x.diagnosis and x.at == "first_diagnosis":
         # Rank the matching code before applying age bounds.
-        add("First recorded diagnosis", select(
-            "select p from (select p,arg_min(age_at,day_at) age_at "
-            "from conditions where code=? group by p) where " + limit("first_diagnosis"),
-            x.diagnosis,
-        ))
+        add(
+            "First recorded diagnosis",
+            select(
+                "select p from (select p,arg_min(age_at,day_at) age_at "
+                "from conditions where code=? group by p) where "
+                + limit("first_diagnosis"),
+                x.diagnosis,
+            ),
+        )
     elif x.diagnosis:
         add(
             "Diagnosis criteria",
