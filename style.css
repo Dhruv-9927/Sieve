@@ -1399,3 +1399,109 @@ select:focus,
     content-visibility: visible;
   }
 }
+/* Privacy policy and interactive requests */
+.page3 .split {
+  grid-template-columns: minmax(0, 1.2fr) minmax(0, 1fr);
+}
+.policy {
+  padding: 8px 20px 0 0;
+  background: none;
+  border: 0;
+  counter-reset: rule;
+}
+.policy article {
+  counter-increment: rule;
+  padding: 16px 0;
+  border-top: 1px solid var(--line);
+  align-items: flex-start;
+  gap: 20px;
+}
+.policy article:before {
+  content: counter(rule, decimal-leading-zero);
+  font: italic 400 23px var(--serif);
+  color: #a15b51;
+}
+.policy strong {
+  font-size: 15px;
+}
+.playground {
+  background: var(--wine);
+  color: #fff8ed;
+  border: none;
+  padding: 30px;
+}
+.playground h2 {
+  color: var(--peach);
+  font-size: 32px;
+}
+.playground p,
+.playground footer {
+  color: #ead4db;
+}
+.playground .wide {
+  background: transparent;
+  justify-content: space-between;
+  color: white;
+  border: 0;
+  border-top: 1px solid #795262;
+  border-radius: 0;
+  padding: 17px 3px;
+  margin: 0;
+  font-size: 14px;
+}
+.playground p {
+  margin-bottom: 23px;
+}
+.playground .wide:hover {
+  color: var(--peach);
+  padding-left: 10px;
+}
+.playground .wide:last-child {
+  border-radius: 32px;
+  justify-content: center;
+  background: var(--peach);
+  color: var(--wine);
+  margin-top: 18px;
+  padding: 13px;
+}
+.playground article {
+  background: #ffffff12;
+  border-radius: 8px;
+  margin: 8px 0 22px;
+  padding: 15px;
+  color: var(--peach);
+  font-size: 14px;
+}
+.playground article:empty:before {
+  content: "Select a request to see the response.";
+  color: #dfcbd1;
+}
+.playground footer {
+  border: none;
+  padding: 0;
+}
+.policy-mode {
+  display: flex;
+  align-items: center;
+  gap: 12px;
+  white-space: nowrap;
+  background: #f4ebe4;
+  padding: 14px 18px;
+  border-radius: 12px;
+}
+.policy-mode svg.lucide {
+  width: 26px;
+  height: 26px;
+  color: var(--ink);
+}
+@media (max-width: 1080px) {
+  .page3 .split {
+    grid-template-columns: minmax(0, 1fr);
+  }
+  .policy {
+    padding: 0;
+  }
+  .page3 header {
+    flex-wrap: wrap;
+  }
+}

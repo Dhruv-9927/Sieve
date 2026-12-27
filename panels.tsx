@@ -111,7 +111,15 @@ export function Panels({ page, meta, go }: any) {
   return (
     <>
       <Title name={pages[page]} desc={descriptions[page]}>
-        {page === 4 ? (
+        {page === 3 ? (
+          <div className="policy-mode">
+            <ShieldCheck />
+            <div>
+              <strong>{meta.strict ? "Strict" : "Standard"} privacy</strong>
+              <small>History checks {meta.strict ? "on" : "off"}</small>
+            </div>
+          </div>
+        ) : page === 4 ? (
           button
         ) : page === 2 ? (
           <button onClick={() => exportFile(meta)}>
@@ -202,7 +210,7 @@ export function Panels({ page, meta, go }: any) {
       )}
       {page === 3 && (
         <div className="split">
-          <section>
+          <section className="policy">
             <h2>
               Release controls <ShieldCheck />
             </h2>
@@ -241,7 +249,7 @@ export function Panels({ page, meta, go }: any) {
               ]}
             />
           </section>
-          <section>
+          <section className="playground">
             <h2>Privacy playground</h2>
             <p>
               Try an API request. Invalid fields and unsupported increments are
