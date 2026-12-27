@@ -8,6 +8,7 @@ from fastapi.staticfiles import StaticFiles
 import duckdb
 from research import Query, Guard, run, catalog
 from assurance import lab
+from assistant_service import answer, Chat
 
 
 def create(home=Path(".sieve"), fixture=False):
@@ -159,6 +160,10 @@ def create(home=Path(".sieve"), fixture=False):
             data = lab()
             (home / "audit.json").write_text(json.dumps(data))
             return assurance()
+
+    @app.post("/api/chat")
+    def chat(body: Chat):
+        return answer(body.text, overview(), assurance())
 
     dist = Path(__file__).parent / "dist"
     if dist.exists():
