@@ -8,7 +8,6 @@ from pipeline import build
 from api import create
 from assurance import lab, invariants
 from canary import audit_copy
-from chain import Chain
 from raw import FILES
 
 
@@ -69,7 +68,6 @@ def judge(root, home, archive=None, browser=False):
         attempts=safety["attempts"],
         shifted=meta["shifted"],
     )
-    report["block"] = Chain(home).append("Dataset evaluation", report)
     path = home / ("certificate-" + meta["version"] + ".json")
     tmp = path.with_suffix(".tmp")
     tmp.write_text(json.dumps(report, indent=2))

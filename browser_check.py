@@ -25,8 +25,6 @@ def check(url="http://127.0.0.1:8787/"):
                 "Research receipts",
                 "Activity",
                 "Settings",
-                "Research assistant",
-                "Simulation lab",
                 "Research explorer",
                 "Overview",
             ]:
@@ -36,19 +34,6 @@ def check(url="http://127.0.0.1:8787/"):
                 a.locator("h1").get_by_text(page).wait_for(timeout=3000)
                 a.wait_for_timeout(300)
                 assert a.evaluate("document.documentElement.scrollWidth") <= width, page
-                if page == "Simulation lab":
-                    a.get_by_text("Try a same-day result").click()
-                    a.get_by_text("Excluded", exact=True).wait_for(timeout=4000)
-                    a.get_by_text("Hospital feed & predictions").click()
-                    a.get_by_text("Send mock FHIR observation").click(timeout=5000)
-                    a.get_by_text("Synthetic adapter", exact=True).wait_for(
-                        timeout=5000
-                    )
-                if page == "Research assistant":
-                    a.get_by_text("How many patients qualified?", exact=True).click()
-                    a.get_by_text("distinct patients", exact=False).first.wait_for(
-                        timeout=8000
-                    )
                 if page == "Assurance lab":
                     a.get_by_text("Run safety tests").click()
                     a.get_by_text("Run safety tests").wait_for(timeout=15000)

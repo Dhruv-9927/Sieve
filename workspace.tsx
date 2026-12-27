@@ -249,14 +249,6 @@ function Explorer({ meta }: any) {
       <div className="split explorer">
         <section>
           <h2>Eligibility criteria</h2>
-          <Shortcut
-            {...{ cat, initial }}
-            apply={(q: any) => {
-              set({ ...q, category: "" });
-              result(null);
-              fail("");
-            }}
-          />
           <fieldset disabled={busy}>
             {field("diagnosis", "Diagnosis · SNOMED", ["", ...cat.diagnosis])}
             {field("drug", "Generic ingredient", ["", ...cat.drug])}
@@ -325,15 +317,9 @@ function Explorer({ meta }: any) {
     </>
   );
 }
-import { Guide } from "./guide";
-import { Simulation } from "./simulation";
 export function Workspace(props: any) {
-  if (props.page === 9) return <Simulation />;
-  if (props.page === 8) return <Guide {...props} />;
   if (props.page === 1) return <Explorer {...props} />;
   return <Panels {...props} />;
 }
 
 import { Panels } from "./panels";
-
-import { Shortcut } from "./shortcut";

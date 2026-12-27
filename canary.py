@@ -107,9 +107,7 @@ def audit_copy(root, home, browser=False):
                     before = len(baseline(c))
                 with TestClient(create(folder, True)) as client:
                     for url in (
-                        "chain",
                         "research/primary",
-                        "simulation/forecast",
                         "overview",
                         "catalog",
                         "health",
@@ -142,7 +140,6 @@ def audit_copy(root, home, browser=False):
         scan(output.getvalue())
         for f in folder.rglob("*.json"):
             scan(f.read_text())
-        scan((folder / "audit.sqlite3").read_bytes().decode("latin1"))
         result = dict(
             browser=browser,
             scannerControl=True,

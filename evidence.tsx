@@ -1,78 +1,41 @@
 import { useState, useEffect } from "react";
 import { api, exportFile, when } from "./main";
-import { Download, Printer, ShieldCheck } from "lucide-react";
+import { Download, Printer } from "lucide-react";
 export function Evidence() {
-  const [doc, load] = useState<any>(),
-    [chain, set] = useState<any>();
+  const [doc, load] = useState<any>();
   useEffect(() => {
-    api("chain").then(set);
     api("certificate").then(load);
   }, []);
   return (
-    <div className="split">
-      <section>
-        <h2>Dataset acceptance certificate</h2>
-        {doc?.version ? (
-          <>
-            <h3>
-              {doc.status} · {doc.checks.filter((v: any) => v.passed).length}{" "}
-              checks passed
-            </h3>
-            <p>
-              Evaluated {when(doc.created)} · Archive comparison{" "}
-              {doc.archive.toLowerCase()}
-            </p>
-            <small className="break-all">Dataset SHA-256 {doc.version}</small>
-            <small className="break-all">Audit block {doc.block}</small>
-            <div className="flex gap-2 flex-wrap mt-4">
-              <button onClick={() => exportFile(doc)}>
-                <Download />
-                Certificate
-              </button>
-              <button onClick={() => window.print()}>
-                <Printer />
-                Print
-              </button>
-            </div>
-          </>
-        ) : (
+    <section>
+      <h2>Dataset acceptance certificate</h2>
+      {doc?.version ? (
+        <>
+          <h3>
+            {doc.status} · {doc.checks.filter((v: any) => v.passed).length}{" "}
+            checks passed
+          </h3>
           <p>
-            Run python sieve.py judge --data-dir PATH to evaluate this build.
+            Evaluated {when(doc.created)} · Archive comparison{" "}
+            {doc.archive.toLowerCase()}
           </p>
-        )}
-      </section>
-      <section>
-        <h2>
-          Private audit chain <ShieldCheck />
-        </h2>
-        {chain?.valid ? (
-          <>
-            <strong>{chain.height} signed blocks · Verified</strong>
-            <p>
-              Single local writer. Save the head independently to detect
-              replacement or truncation.
-            </p>
-            <details>
-              <summary>Inspect recent blocks</summary>
-              {chain.blocks.map((b: any) => (
-                <article className="check" key={b.height}>
-                  <div className="min-w-0">
-                    <strong>
-                      #{b.height} {b.kind}
-                    </strong>
-                    <small>{when(b.created)}</small>
-                    <small className="break-all">{b.digest}</small>
-                  </div>
-                </article>
-              ))}
-            </details>
-            <button onClick={() => exportFile(chain)}>Export checkpoint</button>
-          </>
-        ) : (
-          <p>{chain ? "Verification failed" : "Verifying…"}</p>
-        )}
-      </section>
-    </div>
+          <small className="break-all">Dataset SHA-256 {doc.version}</small>
+
+          <div className="flex gap-2 flex-wrap mt-4">
+            <button onClick={() => exportFile(doc)}>
+              <Download />
+              Certificate
+            </button>
+            <button onClick={() => window.print()}>
+              <Printer />
+              Print
+            </button>
+          </div>
+        </>
+      ) : (
+        <p>Run python sieve.py judge --data-dir PATH to evaluate this build.</p>
+      )}
+    </section>
   );
 }
 export function Quality({ meta }: any) {

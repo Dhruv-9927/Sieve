@@ -28,7 +28,6 @@ import {
   RefreshCw,
   CircleCheck,
   Menu,
-  MessageSquareText,
 } from "lucide-react";
 import "./style.css";
 import { Workspace } from "./workspace";
@@ -41,8 +40,6 @@ export const pages = [
   "Research receipts",
   "Activity",
   "Settings",
-  "Research assistant",
-  "Simulation lab",
 ];
 const icons = [
   LayoutDashboard,
@@ -53,8 +50,6 @@ const icons = [
   FileText,
   Activity,
   Settings2,
-  MessageSquareText,
-  HeartPulse,
 ];
 export const fmt = (n: any) =>
   n == null ? "Withheld" : n.toLocaleString("en-US");

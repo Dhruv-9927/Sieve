@@ -217,7 +217,9 @@ export function Panels({ page, meta, go }: any) {
                 ],
                 [
                   "Related queries",
-                  meta.strict?"Strict mode is on. Releases are checked against prior groups.":"Standard mode protects counts and complements. Persistent history checks are off. The isolated attack demo runs in strict mode.",
+                  meta.strict
+                    ? "Strict mode is on. Releases are checked against prior groups."
+                    : "Standard mode protects counts and complements. Persistent history checks are off. The isolated attack demo runs in strict mode.",
                 ],
                 [
                   "Fixed intervals",
