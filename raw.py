@@ -54,7 +54,7 @@ def reference(root, token):
             p in births
             and p in diabetes
             and (not r["code"] or re.fullmatch("[0-9A-Za-z.-]{1,32}", r["code"]))
-            and re.search(r"\bmetformin\b", r["description"], re.I)
+            and re.search(r"\b(?:metformin|janumet)\b", r["description"], re.I)
             and (d := day(r["start"]))
             and d >= births[p]
         ):

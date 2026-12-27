@@ -1,8 +1,9 @@
 import re
 from vocabulary import INGREDIENTS
 
-# Brand-only labels present in the supplied synthetic formulary.
+# Reviewed brand-only labels. See README for the Janumet mapping.
 BRANDS = {
+    "janumet": "metformin+sitagliptin",
     "camila": "norethindrone",
     "errin": "norethindrone",
     "jolivette": "norethindrone",
@@ -26,6 +27,9 @@ BRANDS = {
 def ingredients(label):
     s = " ".join(label.casefold().split())
     result = set()
+    # A brand can also be the only informative text in a bracketed label.
+    if re.search(r"\bjanumet\b", s):
+        result.update(BRANDS["janumet"].split("+"))
     if re.search(r"\bmetformin\b", s):
         result.add("metformin")
     s = re.sub(r"\[.*?\]|nda\d+|abuse-deterrent|mg/(ml|actuat|hr)|unt/ml", " ", s)
@@ -46,6 +50,8 @@ def ingredients(label):
         generic = re.sub(
             r" (hydrochloride|hydrocholoride|bitartrate|hcl|monohydrate)$", "", generic
         )
+        if generic == "sitagliptin phosphate":
+            generic = "sitagliptin"
         if part.startswith("vitamin b 12"):
             generic = "vitamin b12"
         if re.fullmatch("[a-z][a-z0-9 -]{1,55}", generic):
