@@ -267,11 +267,9 @@ function Explorer({ meta }: any) {
               {field(
                 "at",
                 "Age at",
-                ...[
-                  ["medication", "diagnosis", "lab"].filter(
-                    (a) => x[a === "medication" ? "drug" : a],
-                  ),
-                ],
+                ["medication", "diagnosis", "lab"].filter(
+                  (a) => x[a === "medication" ? "drug" : a],
+                ),
               )}
             </div>
             {field("lab", "Laboratory test · code", [

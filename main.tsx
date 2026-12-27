@@ -171,7 +171,7 @@ export function Sources({ meta, go, full = false }: any) {
 }
 function Overview({ meta, go }: any) {
   const r = meta.primary,
-    base = r.stages?.[3]?.count;
+    base = r.stages?.find((s: any) => s.label === "Diagnosis criteria")?.count;
   const total = Object.values(meta.files).reduce(
     (a: number, f: any) => (a == null || f.total == null ? null : a + f.total),
     0,

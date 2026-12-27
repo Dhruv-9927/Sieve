@@ -367,7 +367,9 @@ export function Panels({ page, meta, go }: any) {
                 <div>
                   {v.query.drug || v.query.diagnosis || v.query.lab}{" "}
                   {v.query.lab &&
-                    " · " + v.query.operator + " " + v.query.threshold}
+                    " · " +
+                      (v.query.category ||
+                        v.query.operator + " " + v.query.threshold)}
                   <small>
                     {when(v.time)} · {v.id}
                   </small>
@@ -383,18 +385,30 @@ export function Panels({ page, meta, go }: any) {
                 {fmt(r.count)} distinct patients ·{" "}
                 {r.verified ? "Independently verified" : "Custom SQL query"}
               </p>
-              {Object.entries(r.query).map(([k, v]: any) => (
-                <article className="check" key={k}>
-                  <span className="capitalize">{k}</span>
-                  <strong className="ml-auto">
-                    {v === ""
-                      ? "Any"
-                      : (k === "maximum" && v === 120) || (k === "window" && !v)
-                        ? "No limit"
-                        : v}
-                  </strong>
-                </article>
-              ))}
+              {Object.entries(r.query)
+                .filter(([k]) => {
+                  if (["operator", "threshold"].includes(k))
+                    return r.query.lab && !r.query.category;
+                  if (k === "category") return !!r.query.category;
+                  if (["window", "timing"].includes(k))
+                    return r.query.lab && r.query.drug;
+                  if (k === "at")
+                    return r.query.age > 0 || r.query.maximum < 120;
+                  return true;
+                })
+                .map(([k, v]: any) => (
+                  <article className="check" key={k}>
+                    <span className="capitalize">{k}</span>
+                    <strong className="ml-auto">
+                      {v === ""
+                        ? "Any"
+                        : (k === "maximum" && v === 120) ||
+                            (k === "window" && !v)
+                          ? "No limit"
+                          : v}
+                    </strong>
+                  </article>
+                ))}
               <small className="break-all">
                 Pipeline {r.pipeline} · Dataset SHA-256 {r.version}
               </small>
@@ -417,7 +431,7 @@ export function Panels({ page, meta, go }: any) {
             items={[
               ["Storage", "Local DuckDB · " + meta.version.slice(0, 12)],
               ["API", "Loopback only · aggregate queries"],
-              ["Pipeline", "Sieve 1.0 · " + when(meta.created)],
+              ["Pipeline", "Sieve 2.0 · " + when(meta.created)],
             ]}
           />
           <label>
