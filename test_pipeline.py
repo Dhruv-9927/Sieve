@@ -110,12 +110,22 @@ def test_repeatable(tmp_path):
     build(tmp_path, tmp_path)
     with TestClient(create(tmp_path)) as t:
         assert t.post("/api/query", json={}).json()["count"] == 21
-        assert t.post("/api/query", json={"window": 30}).json()["count"] is None
+        assert (
+            t.post("/api/query", json={**Query().model_dump(), "window": 30}).json()[
+                "count"
+            ]
+            is None
+        )
         assert t.post("/api/query", json={"threshold": 5.71}).status_code == 422
         assert t.get("/api/overview").json()["primary"]["verified"]
     build(tmp_path, tmp_path, False)
     with TestClient(create(tmp_path)) as t:
-        assert t.post("/api/query", json={"window": 90}).json()["count"] is None
+        assert (
+            t.post("/api/query", json={**Query().model_dump(), "window": 90}).json()[
+                "count"
+            ]
+            is None
+        )
         assert t.post("/api/query", json={}).json()["count"] == 21
 
 

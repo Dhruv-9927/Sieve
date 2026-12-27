@@ -10,6 +10,7 @@ class Query(BaseModel):
     drug: str = "metformin"
     diagnosis: str = "44054006"
     lab: str = "4548-4"
+    category: str = ""
     threshold: float = 5.7
     operator: Literal[">", ">=", "<", "<="] = ">"
     age: int = 18
@@ -30,7 +31,11 @@ class Query(BaseModel):
             "lab": self.lab,
         }[self.at]:
             raise ValueError("anchor")
-        if self.lab and self.threshold not in steps(self.lab):
+        if self.window and self.timing == "any":
+            raise ValueError("window requires timing")
+        if self.category and not self.lab:
+            raise ValueError("missing lab")
+        if self.lab and not self.category and self.threshold not in steps(self.lab):
             raise ValueError("threshold")
         if self.timing != "any" and self.lab and not self.drug:
             raise ValueError("timing")
@@ -81,17 +86,41 @@ def steps(lab):
 
 
 def catalog(c):
-    def column(sql):
-        return sorted({r[0] for r in c.execute(sql).fetchall()})
+    import re
+    from vocabulary import INGREDIENTS
 
+    total = c.execute("select count(*) from patients").fetchone()[0]
+
+    def approved(sql):
+        return [
+            row[:-1] for row in c.execute(sql).fetchall() if visible(row[-1], total)
+        ]
+
+    drugs = approved(
+        "select term,count(distinct p) from (select p,unnest(drug) term from medications) group by term"
+    )
+    diagnoses = approved("select code,count(distinct p) from conditions group by code")
+    labs = approved(
+        "select code,unit,count(distinct p) from observations where result is not null group by code,unit order by code"
+    )
+    allowed_units = set(
+        "% kg cm mm kg/m2 g/dL mg/dL mmol/L U/L Cel /min mm[Hg] mL/min/{1.73_m2} {score} {count} {#} {T-score} {nominal} units a pg/mL ng/dl ug/L fL pg ng/mL kU/L m[IU]/L mg/g 10*3/uL 10*6/uL ug/dL K/uL pH".split()
+    )
+    categorical = {}
+    for code, value in approved(
+        "select code,category,count(distinct p) from observations where category is not null group by code,category order by code,category"
+    ):
+        if re.fullmatch(r"[0-9]{1,10}(-[0-9])?", code):
+            categorical.setdefault(code, []).append(value)
     return dict(
-        drug=column("select distinct unnest(drug) from medications"),
-        diagnosis=column("select distinct code from conditions"),
-        lab=dict(
-            c.execute(
-                "select distinct code,unit from observations where result is not null order by code"
-            ).fetchall()
-        ),
+        drug=sorted(d for (d,) in drugs if d in INGREDIENTS),
+        diagnosis=sorted(d for (d,) in diagnoses if re.fullmatch("[0-9]{1,12}", d)),
+        lab={
+            k: v
+            for k, v in labs
+            if v in allowed_units and re.fullmatch(r"[0-9]{1,10}(-[0-9])?", k)
+        },
+        categorical=categorical,
         ages=AGES,
         steps=steps(""),
         a1c=steps("4548-4"),
@@ -143,6 +172,10 @@ def cohorts(c, x):
             sql += "join (select p,first_day from starts) using(p) "
             delta = "day_at-first_day" if x.timing == "after" else "first_day-day_at"
             timing = delta + ">0" + (f" and {delta}<={x.window}" if x.window else "")
+        if x.category:
+            sql += "where code=? and category=? and " + limit("lab") + " and " + timing
+            add("Categorical result", select(sql, x.lab, x.category))
+            return stages
         sql += (
             "where code=? and result is not null and " + limit("lab") + " and " + timing
         )

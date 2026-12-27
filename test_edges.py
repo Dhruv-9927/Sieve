@@ -35,3 +35,32 @@ def test_safe_categorical(tmp_path):
             "select distinct category from observations where category is not null"
         ).fetchall() == [("yes",)]
         assert c.execute("select count(*) from quarantine").fetchone()[0] == 1
+
+
+def test_custom_scope(tmp_path):
+    from api import create
+    from fastapi.testclient import TestClient
+
+    plant(tmp_path)
+    append(tmp_path, "conditions", ["test1", "2010-01-01", "999999", ""])
+    for i in range(1, 21):
+        append(
+            tmp_path,
+            "observations",
+            ["test" + str(i), "2021-01-01", "123-4", "yes", "", "text"],
+        )
+    build(tmp_path, tmp_path)
+    with TestClient(create(tmp_path)) as t:
+        assert "999999" not in t.get("/api/catalog").text
+        assert t.get("/api/research/primary").json()["count"] == 21
+        assert (
+            t.post("/api/query", json={"diagnosis": "44054006"}).json()["count"] == 41
+        )
+        assert t.post("/api/query", json={"drug": "metformin"}).json()["count"] == 41
+        assert t.post("/api/query", json={"lab": "4548-4"}).status_code == 422
+        assert (
+            t.post("/api/query", json={"lab": "123-4", "category": "yes"}).json()[
+                "count"
+            ]
+            is None
+        )

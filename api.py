@@ -67,9 +67,48 @@ def create(home=Path(".sieve"), fixture=False):
     def options():
         return cat
 
+    @app.get("/api/research/primary")
+    def study():
+        return primary
+
     @app.post("/api/query")
-    def query(x: Query):
+    @app.post("/api/research/query")
+    def query(payload: dict):
+        if not payload:
+            return primary
+        try:
+            if (
+                payload.get("lab")
+                and not payload.get("category")
+                and "threshold" not in payload
+            ):
+                raise ValueError()
+            if (
+                not payload.get("lab")
+                and "threshold" in payload
+                and "lab" not in payload
+            ):
+                raise ValueError()
+            x = Query(
+                **(
+                    {
+                        "age": 0,
+                        "drug": "",
+                        "diagnosis": "",
+                        "lab": "",
+                        "timing": "any",
+                        "threshold": 0,
+                    }
+                    | payload
+                )
+            )
+        except ValueError:
+            raise HTTPException(422, "Invalid criteria")
+        if x.category and x.category not in cat["categorical"].get(x.lab, []):
+            raise HTTPException(422, "Unavailable clinical filter")
         for k in ("drug", "lab", "diagnosis"):
+            if k == "lab" and x.category:
+                continue
             if getattr(x, k) and getattr(x, k) not in cat[k]:
                 raise HTTPException(422, "Unavailable clinical filter")
         with lock, duckdb.connect(str(home / "clinical.duckdb"), read_only=True) as c:

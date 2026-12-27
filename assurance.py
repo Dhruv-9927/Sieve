@@ -153,7 +153,10 @@ def lab():
                     {"age": 19},
                     {"threshold": 5.71},
                 ]:
-                    response = client.post("/api/query", json=payload)
+                    response = client.post(
+                        "/api/query",
+                        json=({**Query().model_dump(), **payload} if payload else {}),
+                    )
                     surfaces.append(response.text)
                     if "threshold" in payload and payload["threshold"] == 7:
                         check(
@@ -168,7 +171,9 @@ def lab():
                 # Each requested group has 20 members. Compared with the
                 # primary 21, its complement is the synthetic marker alone.
                 for days in (30, 90, 180, 365):
-                    reply = client.post("/api/query", json={"window": days})
+                    reply = client.post(
+                        "/api/query", json={**Query().model_dump(), "window": days}
+                    )
                     surfaces.append(reply.text)
                     attempts += 1
                     blocked += (
