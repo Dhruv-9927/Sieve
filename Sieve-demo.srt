@@ -1,0 +1,60 @@
+1
+00:00:00,664 --> 00:00:04,523
+Sieve   /   Four synthetic files, one clinical research question.
+
+2
+00:00:04,573 --> 00:00:11,014
+Who was 18 or older at first metformin use, had type 2 diabetes, and later had HbA1c above 5.7%?
+
+3
+00:00:11,064 --> 00:00:16,469
+Sieve uses the earliest prescription, including combinations. A diagnosis on any date qualifies.
+
+4
+00:00:16,519 --> 00:00:21,970
+66 patients qualify. Independent CSV and SQL calculations matched on every patient.
+
+5
+00:00:22,020 --> 00:00:26,744
+A hidden intermediate count protects a small group that subtraction could reveal.
+
+6
+00:00:26,794 --> 00:00:32,291
+A new threshold changes the result. The receipt records the exact criteria and dataset version.
+
+7
+00:00:32,341 --> 00:00:38,506
+Every input row is accounted for. Rejected rows have a reason in a restricted ledger.
+
+8
+00:00:38,556 --> 00:00:44,383
+70 reversed stops kept their valid starts. Incompatible filtration-rate units were quarantined.
+
+9
+00:00:44,433 --> 00:00:49,217
+The API refuses patient-level requests and checks each release against earlier results.
+
+10
+00:00:49,267 --> 00:00:53,783
+Fixed steps prevent precision probing with thresholds like 5.71%.
+
+11
+00:00:53,833 --> 00:00:59,491
+These tests execute on an isolated fixture. They include impossible dates, bad units and unknown patients.
+
+12
+00:00:59,541 --> 00:01:05,503
+Paired requests try to isolate a planted patient. The guard blocked every tested disclosure.
+
+13
+00:01:05,553 --> 00:01:11,360
+A full-copy audit found no planted identifiers. Adding a qualifying patient changed the count by one.
+
+14
+00:01:11,410 --> 00:01:15,817
+Released results can be exported or printed without individual records.
+
+15
+00:01:15,867 --> 00:01:19,826
+Sieve   /   66 eligible patients. Six unchanged-answer tests passed.
+

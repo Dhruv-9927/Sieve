@@ -1,0 +1,98 @@
+# Sieve
+A local clinical research workspace for the Dumroo healthcare challenge. The primary query found **66 distinct patients** in the four MITRE Coherent files. An independent streaming CSV reader and DuckDB agreed on the exact patient set.
+
+[Watch the captioned demo](Sieve-demo.mp4) · [Read the one-page design and AI log](Sieve-design.pdf) · [Inspect the privacy policy](PRIVACY.md)
+
+![Sieve clinical research overview](overview.png)
+
+## Run the pipeline
+
+Use Python 3.14 and a clean virtual environment. On Windows activate with `.venv\Scripts\Activate.ps1`. On macOS or Linux use `source .venv/bin/activate`.
+
+```sh
+python -m venv .venv
+# Activate the environment first
+python -m pip install -r requirements.txt
+```
+
+Supply a folder containing patients.csv, conditions.csv, medications.csv and observations.csv. If you need the original synthetic files, `python fetch_data.py` retrieves only those four files to `private/` and verifies their checksums. This optional downloader is independent of the pipeline. No checksum, row count or patient list is required for other input folders.
+
+**One command after setup**
+
+```sh
+python sieve.py run --data-dir ./private
+```
+
+Replace ./private with any compatible synthetic folder. The CLI prints a protected JSON summary. An incompatible schema or membership mismatch stops publication. Run from the repository root. Use `--home PATH` consistently across commands to change the local state directory. Stop the server before replacing a build.
+
+## Open the dashboard
+
+Use Node 22.12 or newer. Build the UI once and serve on [localhost port 8787](http://127.0.0.1:8787/).
+
+```sh
+npm ci
+npm test
+npm run build
+python sieve.py serve
+```
+
+The exploration form supports diagnosis, ingredient, lab, age anchor, threshold and day window. Clear a criterion with **No filter**. The phrase shortcut uses a local grammar and prepares a draft for review. Try “HbA1c above 6% within 90 days after metformin” or “patients taking metformin”. Only the primary result has independent membership verification.
+
+### Docker option
+
+With the four files in ./private, run `docker compose up --build` and open [localhost port 8788](http://127.0.0.1:8788/). The container ingests on startup, runs the fixture suite and uses a named volume. Set SIEVE_DATA to another absolute folder if needed. The mount is read-only. Stop with `docker compose stop`.
+
+## Reproduce the checks
+
+```sh
+python -m pytest -q
+python sieve.py test-safety
+python sieve.py canary --data-dir ./private
+python sieve.py invariants --data-dir ./private
+```
+
+Run the last two against the same folder as the latest successful build. They use temporary copies and require additional disk space. Refresh Assurance lab to see the results. The live safety button reruns the isolated fixture suite. For the full checks in Docker use `docker compose exec sieve python sieve.py canary --data-dir /input` and similarly for invariants.
+
+| Check | Evidence on the supplied layout |
+|---|---|
+| Independent calculation | Same members across SQL and streaming Python |
+| Full-copy canary | Seven markers, 21 scanned surfaces, zero matches. Adding one eligible patient increased the internal result by one |
+| Privacy probes | 13 of 13 tested disclosures blocked in synthetic fixtures |
+| Unchanged answers | Row shuffle, exact duplicates, consistent ID replacement, drug case and date formats, column reorder, unshifted dates |
+| Bad records | Invalid date, wrong unit, unknown reference, invalid number, duplicate and reversed stop |
+
+For the optional browser smoke test, start the local server, install Playwright with `python -m pip install playwright`, then run `python -m playwright install chromium --only-shell` and `python browser_check.py`. It exercises navigation and downloads at 1440 and 390 pixels and records approved test queries in local history.
+
+## How the answer is built
+
+1. Load every field as text. Fingerprint complete source rows so distinct encounters on a day remain separate. Keep one patient row per ID and refuse conflicting birth dates. Keep missing optional stops. Flag reversed stops and retain their starts.
+2. Parse the original calendar day before any timezone conversion. Compute completed years on each event before applying one consistent patient-specific shift to all dates. A leap-day birthday advances on March 1 in a non-leap year.
+3. Extract generic ingredients across prescriptions, handle known brand-only labels and find metformin as a case-insensitive word in combinations. Use each patient's earliest valid metformin start. Require age at least 18 on that date.
+4. Accept diabetes code 44054006 at any valid date. Require a numeric HbA1c observation with code 4548-4, in percent, strictly above 5.7 on a later calendar day. Count each patient once.
+5. Standardize all quantitative tests. Harmonize enzyme activity labels and convert g/L to g/dL for 10834-0. For unfamiliar tests retain the modal supported unit with a deterministic lexical tie-break, and quarantine alternatives. Non-numeric events retain metadata only. Do not infer missing body surface area to combine indexed and unindexed kidney filtration rates.
+6. Compare exact membership against raw.py before atomically publishing. Every removal is attributable by file, input ordinal and reason in the restricted ledger. Counts below are operational row totals.
+
+| File | Input | Retained | Duplicates | Rejected |
+|---|---:|---:|---:|---:|
+| Patients | 3,539 | 3,539 | 0 | 0 |
+| Conditions | 35,874 | 35,874 | 0 | 0 |
+| Medications | 371,210 | 371,210 | 0 | 0 |
+| Observations | 1,480,409 | 1,464,520 | 1,249 | 14,640 |
+
+All 70 reversed medication stop dates were flagged. The 14,640 incompatible observations are unindexed filtration rates. The quality report includes additional overlapping transformation counts.
+
+## API and code map
+
+POST /api/query with `{}` runs the primary query. A partial object overrides the primary defaults. For a diagnosis-only count use `{"drug":"","lab":"","age":0,"timing":"any","diagnosis":"44054006"}`. For medication alone use `{"drug":"metformin","diagnosis":"","lab":"","age":0,"timing":"any"}`. Read allowed options from GET /api/catalog. Withheld responses have a null count. Age 0 disables the lower bound, 120 disables the upper bound and window 0 means no day limit.
+
+- **pipeline.py, normalize.py, raw.py** handle ingestion, normalization and independent verification.
+- **research.py, api.py** implement typed filters, bounded SQL, release policy and receipts.
+- **assurance.py, canary.py** contain the isolated fixtures and full-copy checks.
+- **main.tsx, workspace.tsx, panels.tsx, shortcut.tsx** implement the interface.
+- **sieve.py** provides the CLI. The one-page PDF includes AI usage, design rationale and limitations.
+
+## Source and scope
+
+The [MITRE Coherent Data Set](https://registry.opendata.aws/synthea-coherent-data/) is synthetic, © 2021 The MITRE Corporation, [CC BY 4.0](https://creativecommons.org/licenses/by/4.0/). The four source objects come from the public AWS directory linked by the brief. Their row counts match all four published counts. The organizer's SharePoint archive could not be independently compared byte for byte. Sieve transforms the files locally. Original files, derived databases, logs, keys and private history are excluded from the repository.
+
+For the synthetic hackathon only. Do not use real patient data or expose this local service to the internet.
