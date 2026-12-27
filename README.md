@@ -5,6 +5,12 @@ A local clinical research workspace for the Dumroo healthcare challenge. The pri
 
 ![Sieve clinical research overview](overview.png)
 
+## Start here
+
+[Download the offline assistant](Sieve-offline.html) and open the saved HTML file in a browser. No key, model download or installation is needed. This snapshot answers study questions only. Use the full app for new queries, the patient simulator, synthetic hospital stream, predictions, local audit chain and fresh verification.
+
+[Live-round guide and optional integrations](LIVE.md) · [Continuous verification](ci/README.md) · [Cloud checkpoint option](infra/README.md)
+
 ## Run the pipeline
 
 Use Python 3.14 and a clean virtual environment. On Windows activate with `.venv\Scripts\Activate.ps1`. On macOS or Linux use `source .venv/bin/activate`.
@@ -42,6 +48,12 @@ The exploration form supports diagnosis, ingredient, lab, age anchor, threshold 
 
 With the four files in ./private, run `docker compose up --build` and open [localhost port 8788](http://127.0.0.1:8788/). The container ingests on startup, runs the fixture suite and uses a named volume. Set SIEVE_DATA to another absolute folder if needed. The mount is read-only. Stop with `docker compose stop`.
 
+## Judge mode
+
+After setup run `python sieve.py judge --data-dir ./private` to rebuild, check SQL against raw membership, exercise synthetic inputs, scan a planted full copy, run six transformations and produce a certificate in .sieve. Allow several minutes. Run `python sieve.py serve` afterward and open Assurance lab. A new run invalidates the earlier certificate until reevaluation.
+
+For the browser-inclusive version first run `npm ci`, `npm run build`, `python -m pip install playwright pymupdf` and `python -m playwright install chromium --only-shell`. Then run `python sieve.py judge --data-dir ./private --browser`. Add `--archive PATH_TO_ORGANIZER_ZIP` to compare all four members without extracting. A mismatch stops publication. Without an archive the comparison remains unverified.
+
 ## Reproduce the checks
 
 ```sh
@@ -56,7 +68,7 @@ Run the last two against the same folder as the latest successful build. They us
 | Check | Evidence on the supplied layout |
 |---|---|
 | Independent calculation | Same members across SQL and streaming Python |
-| Full-copy canary | Seven markers, 21 scanned surfaces, zero matches. Adding one eligible patient increased the internal result by one |
+| Full-copy canary | Seven markers, 33 scanned surfaces with the browser option, zero matches. Adding one eligible patient increased the internal result by one |
 | Privacy probes | 13 of 13 tested disclosures blocked in synthetic fixtures |
 | Unchanged answers | Row shuffle, exact duplicates, consistent ID replacement, drug case and date formats, column reorder, unshifted dates |
 | Bad records | Invalid date, wrong unit, unknown reference, invalid number, duplicate and reversed stop |
@@ -69,7 +81,7 @@ For the optional browser smoke test, start the local server, install Playwright 
 2. Parse the original calendar day before any timezone conversion. Compute completed years on each event before applying one consistent patient-specific shift to all dates. A leap-day birthday advances on March 1 in a non-leap year.
 3. Extract generic ingredients across prescriptions, handle known brand-only labels and find metformin as a case-insensitive word in combinations. Use each patient's earliest valid metformin start. Require age at least 18 on that date.
 4. Accept diabetes code 44054006 at any valid date. Require a numeric HbA1c observation with code 4548-4, in percent, strictly above 5.7 on a later calendar day. Count each patient once.
-5. Standardize all quantitative tests. Harmonize enzyme activity labels and convert g/L to g/dL for 10834-0. For unfamiliar tests retain the modal supported unit with a deterministic lexical tie-break, and quarantine alternatives. Non-numeric events retain metadata only. Do not infer missing body surface area to combine indexed and unindexed kidney filtration rates.
+5. Standardize all quantitative tests. Harmonize enzyme activity labels and convert g/L to g/dL for 10834-0. For unfamiliar tests retain the modal supported unit with a deterministic lexical tie-break, and quarantine alternatives. Approved categorical values are preserved, while other non-numeric events retain metadata only. Do not infer missing body surface area to combine indexed and unindexed kidney filtration rates.
 6. Compare exact membership against raw.py before atomically publishing. Every removal is attributable by file, input ordinal and reason in the restricted ledger. Counts below are operational row totals.
 
 | File | Input | Retained | Duplicates | Rejected |
@@ -83,7 +95,7 @@ All 70 reversed medication stop dates were flagged. The 14,640 incompatible obse
 
 ## API and code map
 
-POST /api/query with `{}` runs the primary query. A partial object overrides the primary defaults. For a diagnosis-only count use `{"drug":"","lab":"","age":0,"timing":"any","diagnosis":"44054006"}`. For medication alone use `{"drug":"metformin","diagnosis":"","lab":"","age":0,"timing":"any"}`. Read allowed options from GET /api/catalog. Withheld responses have a null count. Age 0 disables the lower bound, 120 disables the upper bound and window 0 means no day limit.
+POST /api/query with `{}` runs the primary query. GET /api/research/primary also returns the primary result. Nonempty POST objects at /api/research/query or /api/query use explicit filters with no inherited study criteria. Use `{"diagnosis":"44054006"}` for diagnosis alone, `{"drug":"metformin"}` for drug alone, or `{"lab":"4548-4","operator":">","threshold":5.7}` for lab alone. For an approved category, send the lab code and category instead of a threshold. Equivalent expanded examples follow. For a diagnosis-only count use `{"drug":"","lab":"","age":0,"timing":"any","diagnosis":"44054006"}`. For medication alone use `{"drug":"metformin","diagnosis":"","lab":"","age":0,"timing":"any"}`. Read allowed options from GET /api/catalog. Withheld responses have a null count. Age 0 disables the lower bound, 120 disables the upper bound and window 0 means no day limit.
 
 - **pipeline.py, normalize.py, raw.py** handle ingestion, normalization and independent verification.
 - **research.py, api.py** implement typed filters, bounded SQL, release policy and receipts.
