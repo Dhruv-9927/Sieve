@@ -1,0 +1,170 @@
+import duckdb, hmac, hashlib, json, secrets, os, tempfile
+from pathlib import Path
+from datetime import datetime, timezone
+from normalize import ingredients, unit
+from raw import FILES, reference
+
+
+def token_fn(key):
+    return lambda p: hmac.digest(key, p.encode(), "sha256").hex()
+
+
+def ingest(root, c, key, shift=True):
+    q = c.execute
+    token = token_fn(key)
+    q("create temp table audit(src varchar, ordinal bigint, reason varchar)")
+    stats = {}
+    fingerprint = hashlib.sha256()
+    q("""create macro calendar(x) as case when try_cast(x as timestamp) is not null then try_cast(left(x,10) as date) end;
+ create macro years(b,d) as year(d)-year(b)-cast(strftime(d,'%m%d')<strftime(b,'%m%d') as int)""")
+    for name, required in FILES.items():
+        file = root / (name + ".csv")
+        with file.open("rb") as f:
+            fingerprint.update(hashlib.file_digest(f, "sha256").digest())
+        q(
+            """create or replace temp table src as select row_number() over() as seq, * from read_csv(?,header=true,all_varchar=true,parallel=false,delim=',',quote='"',escape='"',max_line_size=16777216)""",
+            [str(file)],
+        )
+        columns = {x[0].lower() for x in q("describe src").fetchall()}
+        if not set(required.split()) <= columns:
+            raise ValueError(name + " schema")
+        for col in {"deathdate", "stop", "type"} - columns:
+            q("alter table src add column " + col + " varchar")
+        # Fingerprint all input fields, including encounter and optional metadata.
+        q("""create or replace temp table ranked as select *,row_number() over(partition by digest order by seq) as repeat_no from
+   (select *,sha256(to_json(t)) digest from (select * exclude(seq) from src) t positional join (select seq from src) s)""")
+        if name == "patients":
+            if q(
+                "select count(*) from (select id from src group by id having count(distinct birthdate)>1)"
+            ).fetchone()[0]:
+                raise ValueError("conflicting patient")
+            q("create temp table keys(id varchar,p varchar,delta int)")
+            data = [
+                (
+                    i,
+                    token(i),
+                    int(token("offset:" + i)[:8], 16) % 365 + 1 if shift else 0,
+                )
+                for (i,) in q(
+                    "select distinct id from src where id is not null"
+                ).fetchall()
+            ]
+            if data:
+                c.executemany("insert into keys values(?,?,?)", data)
+            q("""create temp table assessed as select *,case when id is null then 'missing patient'
+    when calendar(birthdate) is null then 'invalid date'
+    when row_number() over(partition by id order by digest,seq)>1 then 'duplicate' end as issue from ranked""")
+            q("""create temp table people as select id,p,delta,calendar(birthdate) b,calendar(deathdate) death from assessed join keys using(id) where issue is null;
+   create table patients as select p,b+delta birth,death+delta death from people""")
+        else:
+            lab = name == "observations"
+            med = name == "medications"
+            extra = join = check = ""
+            if med:
+                q("create temp table drugs(description varchar,drug varchar[])")
+                pairs = [
+                    (s, ingredients(s))
+                    for (s,) in q(
+                        "select distinct description from src where description is not null"
+                    ).fetchall()
+                ]
+                if pairs:
+                    c.executemany("insert into drugs values (?,?)", pairs)
+                join = "left join drugs using(description)"
+                extra = ",drug"
+                check = "when coalesce(len(drug),0)=0 then 'unmapped drug'"
+            if lab:
+                q(
+                    "create temp table conversions(code varchar,units varchar,u varchar,factor double)"
+                )
+                pairs = [
+                    (k, v, *unit(k, v))
+                    for k, v in q("select distinct code,units from src").fetchall()
+                ]
+                if pairs:
+                    c.executemany("insert into conversions values(?,?,?,?)", pairs)
+                join = """left join conversions using(code,units)
+     left join (select code, min(u) canonical from conversions where factor is not null group by code) using(code)"""
+                check = """when value is null then 'missing result'
+     when quantitative and (factor is null or u<>canonical) then 'unsupported unit'
+     when quantitative and (num is null or not isfinite(num)) then 'invalid number'"""
+                extra = """,case when quantitative then num end as result,case when quantitative then u end as unit"""
+            q(f"""create or replace temp table assessed as select *,case
+    when repeat_no>1 then 'duplicate' when p is null then 'unknown patient'
+    when code is null or not regexp_full_match(code,'[0-9A-Za-z.-]{{1,32}}') then 'invalid code'
+    when d is null or d<b then 'invalid date' {check} end issue from
+    (select *,calendar({"date" if lab else "start"}) d,calendar(stop) e
+    {", (code='4548-4' or lower(coalesce(type,'numeric'))='numeric') quantitative,try_cast(value as double)*factor num" if lab else ""}
+    from ranked r left join people on patient=id {join})""")
+            q(
+                f"""create table {name} as select p,code,d+delta day_at,e+delta stop_at,years(b,d) age_at,years(b,e) stop_age {extra} from assessed where issue is null"""
+            )
+            q(
+                "insert into audit select ?,seq,case when e<d then 'reversed stop retained' else 'invalid stop cleared' end from assessed where issue is null and (e<d or (stop is not null and e is null))",
+                [name],
+            )
+        q(
+            "insert into audit select ?,seq,issue from assessed where issue is not null",
+            [name],
+        )
+        total, dup = q(
+            "select count(*),count(*) filter(issue='duplicate') from assessed"
+        ).fetchone()
+        kept = q("select count(*) from " + name).fetchone()[0]
+        reasons = dict(
+            q(
+                "select reason,count(*) from audit where src=? group by reason", [name]
+            ).fetchall()
+        )
+        rejected = sum(
+            v
+            for k, v in reasons.items()
+            if k not in ["duplicate", "reversed stop retained", "invalid stop cleared"]
+        )
+        if total != kept + dup + rejected:
+            raise ValueError("accounting")
+        stats[name] = dict(
+            total=total, accepted=kept, duplicates=dup, rejected=rejected, rules=reasons
+        )
+        if name == "observations":
+            stats[name]["converted"] = q(
+                "select count(*) from assessed where issue is null and quantitative and (units<>u or factor<>1)"
+            ).fetchone()[0]
+        q("drop table assessed;drop table ranked;drop table src")
+    q("create table ledger as select * from audit")
+    return dict(
+        files=stats,
+        version=fingerprint.hexdigest(),
+        shifted=shift,
+        created=datetime.now(timezone.utc).isoformat(),
+    )
+
+
+def baseline(c):
+    return {
+        r[0]
+        for r in c.execute("""with initiation as (select p,min(day_at) t,arg_min(age_at,day_at) a from medications where list_contains(drug,'metformin') group by p)
+ select distinct p from initiation join conditions using(p) join observations o using(p)
+ where a>=18 and conditions.code='44054006' and o.code='4548-4' and o.unit='%' and o.result>5.7 and o.day_at>t""").fetchall()
+    }
+
+
+def build(root, home=Path(".sieve"), shift=True):
+    home.mkdir(exist_ok=True, parents=True)
+    path = home / "secret.key"
+    if not path.exists():
+        with path.open("xb") as f:
+            f.write(secrets.token_bytes(32))
+    key = path.read_bytes()
+    with tempfile.TemporaryDirectory(dir=home) as tmp:
+        db = Path(tmp) / "clinical.duckdb"
+        with duckdb.connect(str(db)) as c:
+            meta = ingest(root, c, key, shift)
+            answer = baseline(c)
+            if answer != reference(root, token_fn(key)):
+                raise ValueError("verification mismatch")
+            meta["verified"] = True
+            c.execute("create table metadata as select ? document", [json.dumps(meta)])
+        os.replace(db, home / "clinical.duckdb")
+    return meta
+
