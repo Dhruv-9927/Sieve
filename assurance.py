@@ -81,12 +81,26 @@ def lab():
             meta = build(home, home)
             checks = []
 
-            examples={
-             'Invalid Date':('DATE-02','2020-02-30','Reject impossible date'),
-             'Unsupported Unit':('LAB-03','HbA1c 7 kg','Quarantine unit mismatch'),
-             'Unknown Patient':('REF-01','No matching subject','Reject unmatched event'),
-             'Invalid Number':('LAB-01','HbA1c = bad','Reject invalid value'),
-             'Duplicate':('DUP-01','Second identical lab row','Remove exact repeat')}
+            examples = {
+                "Invalid Date": ("DATE-02", "2020-02-30", "Reject impossible date"),
+                "Unsupported Unit": (
+                    "LAB-03",
+                    "HbA1c 7 kg",
+                    "Quarantine unit mismatch",
+                ),
+                "Unknown Patient": (
+                    "REF-01",
+                    "No matching subject",
+                    "Reject unmatched event",
+                ),
+                "Invalid Number": ("LAB-01", "HbA1c = bad", "Reject invalid value"),
+                "Duplicate": (
+                    "DUP-01",
+                    "Second identical lab row",
+                    "Remove exact repeat",
+                ),
+            }
+
             def check(label, passed):
                 checks.append(dict(label=label, passed=bool(passed)))
 
@@ -99,10 +113,17 @@ def lab():
                 "duplicate",
             ]:
                 import time
-                start=time.perf_counter_ns()
-                check(reason.title(),rules.get(reason)==1)
-                rule,example,expected=examples[reason.title()]
-                checks[-1].update(rule=rule,example=example,expected=expected,actual=rules.get(reason,0),validationMicros=round((time.perf_counter_ns()-start)/1000,2))
+
+                start = time.perf_counter_ns()
+                check(reason.title(), rules.get(reason) == 1)
+                rule, example, expected = examples[reason.title()]
+                checks[-1].update(
+                    rule=rule,
+                    example=example,
+                    expected=expected,
+                    actual=rules.get(reason, 0),
+                    validationMicros=round((time.perf_counter_ns() - start) / 1000, 2),
+                )
             check(
                 "Reversed stop retained", meta["files"]["medications"]["accepted"] == 41
             )

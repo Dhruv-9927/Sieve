@@ -1,0 +1,5 @@
+# Optional checkpoint witness
+
+Sieve runs entirely locally by default. This optional AWS CloudFormation template provisions a private, versioned S3 bucket for signed ledger head references. Only a block height and 64-character head digest are sent. No medical data, prompts, counts, event payloads, keys or patient IDs are uploaded. The operator retains the bucket on stack deletion. Storage charges may apply.
+
+With an authorized AWS account, deploy checkpoints.json through CloudFormation and obtain BucketName. Give the writer PutObject permission only for the checkpoints prefix. Install boto3 separately. Preview with `python checkpoint.py`, then use `python checkpoint.py --bucket BUCKET_NAME` to explicitly store a checkpoint. Keep independent read access for reviewers. Compare a previously stored head to the digest at that height in a trusted local chain. This is a separate witness, not distributed consensus. Local verification alone cannot detect replacement of the entire ledger and key.
