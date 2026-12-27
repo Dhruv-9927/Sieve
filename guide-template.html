@@ -1,0 +1,32 @@
+<!doctype html><html lang="en"><meta charset="utf-8"><meta name="viewport" content="width=device-width, initial-scale=1">
+<meta http-equiv="Content-Security-Policy" content="default-src 'none'; script-src 'unsafe-inline'; style-src 'unsafe-inline'; form-action 'none'">
+<title>Sieve · Offline assistant</title>
+<style>
+body{background:#f4f7f7;color:#162731;font:15px/1.6 'Segoe UI',sans-serif;padding:3vw}main{max-width:760px;margin:auto}
+header,form{display:flex;align-items:center;gap:10px;flex-wrap:wrap}header{justify-content:space-between;border-bottom:1px solid #d4dfdf;padding-bottom:16px}
+b{font-size:26px;letter-spacing:-1px}b span{color:teal}small,p{color:#50636c}h1{font-size:30px;letter-spacing:-1px;margin:38px 0 0}
+section{background:#fff;border:1px solid #d8e0e3;border-radius:14px;padding:24px;margin:20px 0}
+button,input{font:inherit;padding:10px 14px;background:white;border:1px solid #cddada;border-radius:7px;color:#006c60}button{cursor:pointer;margin:3px}input{flex:1;min-width:120px;color:#1d303a}form button{background:#007462;color:white}button:hover{border-color:#006c60}
+article{border-top:1px solid #e4eaec;margin-top:16px;padding:20px 0 0;overflow-wrap:anywhere}strong{display:block;margin-bottom:6px}
+</style>
+<main><header><b><span>◩</span> Sieve</b><small>Offline · Study snapshot · STUDY_DATE</small></header>
+<h1>Research assistant</h1><p>Ask about the verified synthetic study. This portable copy contains approved answers only. It cannot run new clinical queries.</p>
+<section><form><input aria-label="Study question" maxlength="240" placeholder="How many patients qualified?" required><button>Ask Sieve</button></form><div id="chat" aria-live="polite"></div></section>
+<div id="examples"></div><p>Local topic classification · No installation, connection or API key. Avoid personal details. Refresh to clear the conversation.</p></main>
+<script>
+const topics=TOPIC_JSON, replies=REPLY_JSON
+const vocab=new Set(Object.values(topics).join(' ').split(' '))
+function ask(q){
+ const terms=(q.toLowerCase().match(/[a-z]+/g)||[]).filter(t=>vocab.has(t))
+ let winner='help',best=-Infinity
+ if(terms.length&&!/\d|\b(my|patient id|individual|name|address|record|risk|diagnose|predict|should|recommend)\b/i.test(q))for(const [k,s] of Object.entries(topics)){
+ const training=s.split(' ')
+ const score=terms.reduce((a,t)=>a+Math.log((training.filter(x=>x===t).length+0.2)/(training.length+0.2*vocab.size)),0)
+ if(score>best){winner=k;best=score}}
+ const card=document.createElement('article'),title=document.createElement('strong')
+ title.textContent=q;card.append(title,document.createTextNode(replies[winner]));document.querySelector('#chat').prepend(card)
+}
+document.querySelector('form').onsubmit=e=>{e.preventDefault();ask(e.target[0].value);e.target.reset()}
+for(const text of ['How many patients qualified?','Why are counts withheld?','Explain date shifting','What happened to rejected rows?','Canary tests']){
+ const button=document.createElement('button');button.textContent=text;button.onclick=()=>ask(text);document.querySelector('#examples').append(button)}
+</script></html>
