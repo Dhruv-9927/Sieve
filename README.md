@@ -1,7 +1,9 @@
 # Sieve
 A local clinical research workspace for the Dumroo healthcare challenge. The primary query found **66 distinct patients** in the four MITRE Coherent files. An independent streaming CSV reader and DuckDB agreed on the exact patient set.
 
-[Watch the captioned demo](Sieve-demo.mp4) · [Read the one-page design and AI log](Sieve-design.pdf) · [Inspect the privacy policy](PRIVACY.md)
+[Watch the narrated demo with captions](Sieve-demo.mp4) · [Read the one-page design and AI log](Sieve-design.pdf) · [Inspect the privacy policy](PRIVACY.md)
+
+The 1 minute 54 second demo uses locally synthesized narration (Piper, Lessac) and embedded captions. No voice software or API key is needed for playback.
 
 ![Sieve clinical research overview](overview.png)
 
