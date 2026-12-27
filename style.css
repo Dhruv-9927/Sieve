@@ -1783,3 +1783,119 @@ select:focus,
     box-shadow: none;
   }
 }
+/* Local preferences */
+.preferences {
+  display: grid;
+  grid-template-columns: minmax(0, 1.4fr) minmax(0, 1fr);
+  gap: 28px;
+}
+.preferences section {
+  background: none;
+  border: 0;
+  padding: 17px 0;
+}
+.preferences article {
+  padding: 20px 0;
+  border-top: 1px solid var(--line);
+}
+.preferences article div {
+  display: grid;
+  grid-template-columns: 105px 1fr;
+  gap: 8px;
+}
+.preferences article p {
+  margin: 0;
+}
+.preferences .density {
+  background: #f5ede5;
+  padding: 30px;
+}
+.density label {
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  gap: 12px;
+  font-weight: 550;
+  cursor: pointer;
+}
+.density input {
+  appearance: none;
+  width: 43px;
+  height: 24px;
+  background: #938189;
+  border-radius: 18px;
+  cursor: pointer;
+  padding: 3px;
+}
+.density input:before {
+  content: "";
+  width: 18px;
+  height: 18px;
+  display: block;
+  background: white;
+  border-radius: 50%;
+  transition: transform 0.2s;
+}
+.density input:checked {
+  background: var(--wine);
+}
+.density input:checked:before {
+  transform: translateX(19px);
+}
+.density-demo {
+  border-radius: 11px;
+  background: white;
+  padding: 11px 20px;
+  margin: 24px 0;
+}
+.density-demo div {
+  display: flex;
+  align-items: center;
+  padding: 14px 0;
+  border-bottom: 1px solid #eadcd9;
+  transition: padding 0.2s;
+}
+.density-demo div:last-child {
+  border: 0;
+}
+.dense .density-demo div {
+  padding: 7px 0;
+}
+.density-demo span {
+  height: 6px;
+  border-radius: 8px;
+  background: #dababa;
+}
+.density-demo div:after,
+.density-demo div:before {
+  content: "";
+  width: 10%;
+  height: 6px;
+  background: #b99095;
+  border-radius: 4px;
+}
+.density-demo div:after {
+  margin-left: auto;
+}
+.density-demo div:before {
+  margin-right: 12%;
+}
+@media (max-width: 1050px) {
+  .preferences {
+    grid-template-columns: minmax(0, 1fr);
+  }
+  .preferences article div {
+    grid-template-columns: 1fr;
+  }
+}
+@media (max-width: 800px) {
+  .page3 .playground {
+    order: -1;
+  }
+  .content header {
+    row-gap: 15px;
+  }
+  .content :is(button, summary, details) {
+    scroll-margin-top: 85px;
+  }
+}

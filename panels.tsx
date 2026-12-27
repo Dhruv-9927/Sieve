@@ -454,28 +454,41 @@ export function Panels({ page, meta, go, receiptId }: any) {
         </div>
       )}
       {page === 7 && (
-        <section>
-          <h2>Workspace preferences</h2>
-          <List
-            items={[
-              ["Storage", "Local DuckDB · " + meta.version.slice(0, 12)],
-              ["API", "Loopback only · aggregate queries"],
-              ["Pipeline", "Sieve 2.0 · " + when(meta.created)],
-            ]}
-          />
-          <label>
-            <input
-              type="checkbox"
-              checked={dense}
-              onChange={(e) => {
-                compact(e.target.checked);
-                localStorage.dense = e.target.checked;
-                document.body.classList.toggle("dense", e.target.checked);
-              }}
-            />{" "}
-            Compact table rows
-          </label>
-        </section>
+        <div className="preferences">
+          <section>
+            <h2>Workspace preferences</h2>
+            <List
+              items={[
+                ["Storage", "Local DuckDB · " + meta.version.slice(0, 12)],
+                ["API", "Loopback only · aggregate queries"],
+                ["Pipeline", "Sieve 2.0 · " + when(meta.created)],
+              ]}
+            />
+          </section>
+          <section className="density">
+            <h2>Table density</h2>
+            <p>Adjust the spacing in source tables on this device.</p>
+            <div aria-hidden="true" className="density-demo">
+              {[31, 42, 25, 34].map((w) => (
+                <div key={w}>
+                  <span style={{ width: w + "%" }} />
+                </div>
+              ))}
+            </div>
+            <label>
+              Compact table rows
+              <input
+                type="checkbox"
+                checked={dense}
+                onChange={(e) => {
+                  compact(e.target.checked);
+                  localStorage.dense = e.target.checked;
+                  document.body.classList.toggle("dense", e.target.checked);
+                }}
+              />{" "}
+            </label>
+          </section>
+        </div>
       )}
     </>
   );
