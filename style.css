@@ -1151,3 +1151,144 @@ tbody tr:hover {
     padding: 0;
   }
 }
+/* Research workbench */
+.explorer {
+  grid-template-columns: minmax(0, 1fr) minmax(0, 1.05fr);
+}
+.page1 .explorer > section:first-child {
+  overflow: visible;
+}
+fieldset {
+  min-width: 0;
+}
+fieldset label,
+select {
+  color: #46313d;
+}
+fieldset label {
+  margin-bottom: 16px;
+}
+select,
+.lookup input {
+  border-color: #ddd2cc;
+  background-color: #fffefa;
+  border-radius: 8px;
+  min-height: 41px;
+}
+select:focus,
+.lookup input:focus {
+  outline-color: #9b5870;
+}
+.lookup > div {
+  padding: 5px;
+  box-shadow: 0 18px 34px #48172f18;
+}
+.lookup button {
+  border-radius: 6px;
+}
+.preview {
+  background: #f9f3ec;
+  border-left: 3px solid #b86b54;
+  padding: 15px;
+}
+.preview strong {
+  margin-bottom: 4px;
+}
+.page1 fieldset .primary {
+  padding: 14px;
+  font-size: 15px;
+}
+.page1 .picture {
+  background: #faf3ed;
+  border-radius: 12px;
+  padding: 16px 7%;
+  gap: 8px;
+  flex-wrap: nowrap;
+  margin-bottom: 22px;
+}
+.picture b {
+  color: var(--wine);
+  font: 430 clamp(48px, 5.5vw, 84px)/0.95 var(--serif);
+  letter-spacing: -0.05em;
+}
+.picture button {
+  font-size: 12px;
+  background: transparent;
+  border: none;
+  color: var(--ink);
+  padding: 9px 0 0;
+}
+.picture button:hover {
+  text-decoration: underline;
+}
+.cluster {
+  width: 48%;
+  max-width: 165px;
+  text-align: center;
+}
+.cluster svg {
+  width: 100%;
+}
+.cluster figcaption {
+  font-size: 12px;
+  color: var(--grey);
+}
+.step > div {
+  height: 6px;
+  background: #f0e9e5;
+}
+.step > div > div {
+  background: #86415b;
+}
+.page1 .step {
+  margin-bottom: 16px;
+}
+.page1 .step:last-of-type strong {
+  color: var(--ink);
+}
+.page1 .step strong span,
+.page2 .step strong span {
+  font: 500 14px "Inter Variable";
+}
+.page1 .step small {
+  font-size: 11px;
+  margin-top: 3px;
+}
+.page1 .content > button {
+  background: #f7eee4;
+  border: 0;
+  justify-content: space-between;
+  padding: 20px 24px;
+  color: var(--wine);
+  font-size: 15px;
+}
+.page1 .content > button:hover {
+  background: #efdfd3;
+}
+.page1 .explorer > section:nth-child(2):not(:has(.picture)) {
+  padding: 42px;
+  background: linear-gradient(135deg, #fffaf4, #f6e9e4);
+  border: 0;
+}
+@media (max-width: 1080px) {
+  .explorer {
+    grid-template-columns: minmax(0, 1fr);
+  }
+}
+@media (max-width: 480px) {
+  .picture b {
+    font-size: 45px;
+  }
+  .page1 header {
+    align-items: center;
+  }
+  .page1 .picture {
+    padding: 14px;
+  }
+  .fields {
+    gap: 9px;
+  }
+  .fields label {
+    min-width: 115px;
+  }
+}

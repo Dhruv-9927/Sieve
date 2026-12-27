@@ -100,11 +100,11 @@ function Sensitivity() {
             <BarChart data={rows}>
               <XAxis dataKey="threshold" axisLine={false} tickLine={false} />
               <YAxis width={30} axisLine={false} tickLine={false} />
-              <Tooltip cursor={{ fill: "#eef5f4" }} />
+              <Tooltip cursor={{ fill: "#f5ece7" }} />
               <Bar
                 name="Patients"
                 dataKey="count"
-                fill="#078778"
+                fill="#823b59"
                 radius={[4, 4, 0, 0]}
               />
             </BarChart>
@@ -117,6 +117,47 @@ function Sensitivity() {
     </section>
   );
 }
+// Only plot counts already present in the released study receipt.
+function CohortPlot({ r }: any) {
+  const n = r.stages.find((s: any) => s.label === "Diagnosis criteria")?.count;
+  if (!r.verified || !n || n > 600 || n < r.count) return null;
+  const radius = Math.sqrt(n) * 0.54 + 1;
+  const points = [];
+  for (let y = -Math.ceil(radius * 1.3); y <= Math.ceil(radius * 1.3); y++) {
+    for (let x = -Math.ceil(radius); x <= Math.ceil(radius); x++)
+      points.push([x + Math.abs(y % 2) * 0.5, (y * Math.sqrt(3)) / 2]);
+  }
+  const distance = ([x, y]: number[]) => x * x + y * y;
+  const rank = ([x, y]: number[]) =>
+    (x + radius * 0.55) ** 2 + (y + radius * 0.43) ** 2;
+  const cohort = points
+    .sort((a, b) => distance(a) - distance(b))
+    .slice(0, n)
+    .sort((a, b) => rank(a) - rank(b));
+  return (
+    <figure
+      className="cluster"
+      aria-label={fmt(r.count) + " of " + fmt(n) + " adults qualified"}
+    >
+      <svg
+        viewBox={[-radius, -radius, radius * 2, radius * 2].join(" ")}
+        aria-hidden="true"
+      >
+        {cohort.map(([x, y], i) => (
+          <circle
+            key={i}
+            cx={x}
+            cy={y}
+            r=".398"
+            fill={i < r.count ? "#802d4e" : "#dfc5bf"}
+          />
+        ))}
+      </svg>
+      <figcaption>Of {fmt(n)} adults</figcaption>
+    </figure>
+  );
+}
+
 function Result({ r }: any) {
   if (!r)
     return (
@@ -133,8 +174,8 @@ function Result({ r }: any) {
         </h2>
         <p>
           This request did not meet the release policy. Sieve protects small
-          groups and their complements. Strict mode also checks earlier releases.
-          Try broader criteria.
+          groups and their complements. Strict mode also checks earlier
+          releases. Try broader criteria.
         </p>
       </section>
     );
@@ -155,11 +196,12 @@ function Result({ r }: any) {
         <div>
           <b>{fmt(r.count)}</b>
           <p>Distinct patients</p>
+          <button onClick={() => exportFile(r)}>
+            <Download />
+            Receipt
+          </button>
         </div>
-        <button onClick={() => exportFile(r)}>
-          <Download />
-          Receipt
-        </button>
+        <CohortPlot r={r} />
       </div>
       {r.stages.map(({ label, count }: any) => (
         <div className="step" key={label}>
@@ -185,7 +227,11 @@ function Result({ r }: any) {
   );
 }
 function anchorKey(at: string) {
-  return at === "medication" ? "drug" : at === "first_diagnosis" ? "diagnosis" : at;
+  return at === "medication"
+    ? "drug"
+    : at === "first_diagnosis"
+      ? "diagnosis"
+      : at;
 }
 function Explorer({ meta }: any) {
   const initial = meta.primary.query || {
@@ -242,7 +288,7 @@ function Explorer({ meta }: any) {
     <>
       <Title
         name="Research explorer"
-        desc="Build a cohort from coded clinical events."
+        desc="Select clinical events and compare the patients who meet each criterion."
       >
         <button
           onClick={() => {
@@ -251,6 +297,7 @@ function Explorer({ meta }: any) {
             fail("");
           }}
         >
+          <RefreshCw />
           Restore primary
         </button>
       </Title>
@@ -293,8 +340,7 @@ function Explorer({ meta }: any) {
             {x.lab && x.drug && (
               <div className="fields">
                 {field("timing", "Lab timing", ["after", "before", "any"])}
-                {x.timing !== "any" &&
-                  field("window", "Within", cat.windows)}
+                {x.timing !== "any" && field("window", "Within", cat.windows)}
               </div>
             )}
             <Preview x={x} cat={cat} />
@@ -319,7 +365,7 @@ function Explorer({ meta }: any) {
         <Sensitivity />
       ) : (
         <button onClick={() => show(true)}>
-          Compare primary HbA1c thresholds
+          Compare primary HbA1c thresholds <ArrowRight />
         </button>
       )}
     </>
