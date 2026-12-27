@@ -1,0 +1,11 @@
+services:
+  sieve:
+    build: .
+    ports:
+      - "127.0.0.1:8788:8787"
+    volumes:
+      - "${SIEVE_DATA:-./private}:/input:ro"
+      - workspace:/app/.sieve
+    command: ["sh","-ec","python sieve.py run --data-dir /input && python sieve.py test-safety && exec python -m uvicorn api:create --factory --host 0.0.0.0 --port 8787 --no-access-log"]
+volumes:
+  workspace:

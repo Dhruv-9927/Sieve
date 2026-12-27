@@ -1,0 +1,10 @@
+**
+!*.py
+!*.tsx
+!requirements.txt
+!index.html
+!package.json
+!package-lock.json
+!style.css
+!tsconfig.json
+!vite.config.js
