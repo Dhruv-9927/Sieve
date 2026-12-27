@@ -13,6 +13,10 @@ from assistant_service import answer, Chat
 
 def create(home=Path(".sieve"), fixture=False):
     app = FastAPI(docs_url=None, redoc_url=None, openapi_url=None)
+    from simulation import router
+
+    app.state.channels = set()
+    app.include_router(router)
     lock = threading.RLock()
     with duckdb.connect(str(home / "clinical.duckdb"), read_only=True) as c:
         meta = json.loads(c.execute("select document from metadata").fetchone()[0])
