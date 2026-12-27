@@ -40,7 +40,10 @@ function useData(path: string) {
   }, [path]);
   return data;
 }
+import { Search, Preview } from "./terms";
 function Choice({ name, label, list, x, change }: any) {
+  if (["drug", "diagnosis", "lab"].includes(name))
+    return <Search {...{ name, label, list, x, change }} />;
   const names: any = {
     "44054006": "Diabetes · 44054006",
     "4548-4": "HbA1c · 4548-4",
@@ -204,6 +207,7 @@ function Explorer({ meta }: any) {
     return <p>{cat ? "Catalog unavailable" : "Loading catalog…"}</p>;
   function change(name: string, v: any) {
     const next = { ...x, [name]: v };
+    if (name === "lab") next.category = cat.categorical[v]?.[0] || "";
     if (name === "lab") next.threshold = v === "4548-4" ? 5.7 : 5;
     if (!next.lab || !next.drug) next.timing = "any";
     if (next.timing === "any") next.window = 0;
@@ -249,7 +253,7 @@ function Explorer({ meta }: any) {
           <Shortcut
             {...{ cat, initial }}
             apply={(q: any) => {
-              set(q);
+              set({ ...q, category: "" });
               result(null);
               fail("");
             }}
@@ -272,18 +276,23 @@ function Explorer({ meta }: any) {
             </div>
             {field("lab", "Laboratory test · code", [
               "",
-              ...Object.keys(cat.lab),
+              ...new Set([
+                ...Object.keys(cat.lab),
+                ...Object.keys(cat.categorical),
+              ]),
             ])}
-            {x.lab && (
-              <div className="fields">
-                {field("operator", "Comparison", [">", ">=", "<", "<="])}
-                {field(
-                  "threshold",
-                  "Threshold · " + cat.lab[x.lab],
-                  x.lab === "4548-4" ? cat.a1c : cat.steps,
+            {x.category
+              ? field("category", "Category", cat.categorical[x.lab])
+              : x.lab && (
+                  <div className="fields">
+                    {field("operator", "Comparison", [">", ">=", "<", "<="])}
+                    {field(
+                      "threshold",
+                      "Threshold · " + cat.lab[x.lab],
+                      x.lab === "4548-4" ? cat.a1c : cat.steps,
+                    )}
+                  </div>
                 )}
-              </div>
-            )}
             {x.lab && x.drug && (
               <div className="fields">
                 {field("timing", "Lab timing", ["after", "before", "any"])}
@@ -291,6 +300,7 @@ function Explorer({ meta }: any) {
                   field("window", "Within", [0, 30, 90, 180, 365])}
               </div>
             )}
+            <Preview x={x} cat={cat} />
             <small>
               Before and after exclude the prescription date. Diagnosis can
               occur on any date.

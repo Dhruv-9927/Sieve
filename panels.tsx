@@ -183,7 +183,7 @@ export function Panels({ page, meta, go }: any) {
                   "The API returns approved counts. Names, IDs, addresses, free text and patient rows stay outside researcher responses.",
                 ],
                 [
-                  "Minimum group size · "+meta.minimum+"",
+                  "Minimum group size · " + meta.minimum + "",
                   "Withhold zero through nine and any result leaving a nonempty complement smaller than ten.",
                 ],
                 [
