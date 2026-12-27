@@ -26,7 +26,7 @@ def main():
         return
     if a.action == "run":
         build(a.data_dir, a.home)
-        (a.home / "invariants.json").unlink(missing_ok=True)
+
         from fastapi.testclient import TestClient
 
         print(TestClient(create(a.home)).get("/api/overview").text)

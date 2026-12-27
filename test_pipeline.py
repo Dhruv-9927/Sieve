@@ -117,3 +117,20 @@ def test_repeatable(tmp_path):
     with TestClient(create(tmp_path)) as t:
         assert t.post("/api/query", json={"window": 90}).json()["count"] is None
         assert t.post("/api/query", json={}).json()["count"] == 21
+
+
+def test_reports_bound_to_input(tmp_path):
+    from pipeline import audit_version
+
+    plant(tmp_path)
+    build(tmp_path, tmp_path)
+    version = audit_version(tmp_path, tmp_path)
+    (tmp_path / f"invariants-{version}.json").write_text('[{"passed":true}]')
+    with TestClient(create(tmp_path)) as t:
+        assert t.get("/api/impact").json()
+    append(tmp_path, "conditions", ["test1", "2024-01-01", "111", ""])
+    with pytest.raises(ValueError):
+        audit_version(tmp_path, tmp_path)
+    build(tmp_path, tmp_path)
+    with TestClient(create(tmp_path)) as t:
+        assert t.get("/api/impact").json() == []

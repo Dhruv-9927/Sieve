@@ -99,14 +99,14 @@ def create(home=Path(".sieve"), fixture=False):
 
     @app.get("/api/impact")
     def impact():
-        path = home / "invariants.json"
+        path = home / f"invariants-{meta['version']}.json"
         return json.loads(path.read_text()) if path.exists() else []
 
     @app.get("/api/assurance")
     def assurance():
         path = home / "audit.json"
         report = json.loads(path.read_text()) if path.exists() else {}
-        full = home / "canary.json"
+        full = home / f"canary-{meta['version']}.json"
         if full.exists():
             report["full"] = json.loads(full.read_text())
         return report

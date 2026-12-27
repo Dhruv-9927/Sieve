@@ -8,7 +8,7 @@ import duckdb
 from fastapi.testclient import TestClient
 from api import create
 from raw import FILES
-from pipeline import build, baseline
+from pipeline import build, baseline, audit_version
 
 
 def seed(root, folder):
@@ -56,6 +56,7 @@ def seed(root, folder):
 
 
 def audit_copy(root, home):
+    version = audit_version(root, home)
     with tempfile.TemporaryDirectory() as tmp:
         folder = Path(tmp)
         markers = seed(root, folder)
@@ -127,5 +128,5 @@ def audit_copy(root, home):
             positiveControl=after == before + 1,
             created=datetime.now(timezone.utc).isoformat(),
         )
-        (home / "canary.json").write_text(json.dumps(result))
+        (home / f"canary-{version}.json").write_text(json.dumps(result))
         return result

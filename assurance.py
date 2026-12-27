@@ -4,7 +4,7 @@ import json, csv, tempfile, secrets
 from pathlib import Path
 import duckdb
 from raw import FILES
-from pipeline import build, baseline, ingest
+from pipeline import build, baseline, ingest, audit_version
 from research import Guard, Query, cohorts
 
 
@@ -98,6 +98,21 @@ def lab():
             )
             with duckdb.connect(str(home / "clinical.duckdb"), read_only=True) as c:
                 check("Boundary dates and strict threshold", len(baseline(c)) == 21)
+                # Synthetic contrasts show why two inequalities must be strict.
+                variations = []
+                for label, op, compare in [
+                    ("As specified", ">", ">"),
+                    ("Include same-day tests", ">=", ">"),
+                    ("Include exact threshold", ">", ">="),
+                ]:
+                    n = c.execute(f"""select count(distinct p) from observations join medications using(p)
+                      where observations.code='4548-4' and observations.day_at {op} medications.day_at
+                      and result {compare} 5.7""").fetchone()[0]
+                    variations.append(dict(label=label, count=n))
+                check(
+                    "Strict versus inclusive controls",
+                    [v["count"] for v in variations] == [21, 41, 41],
+                )
                 surfaces = [output.getvalue()]
                 for (name,) in c.execute("show tables").fetchall():
                     surfaces.append(str(c.execute("select * from " + name).fetchall()))
@@ -176,12 +191,14 @@ def lab():
             attempts=attempts,
             blocked=blocked,
             leaks=leaks,
+            variations=variations,
             markers=len(markers),
             surfaces=len(surfaces),
         )
 
 
 def invariants(root, home):
+    version = audit_version(root, home)
     key = (home / "secret.key").read_bytes()
     with duckdb.connect(str(home / "clinical.duckdb"), read_only=True) as c:
         expected = baseline(c)
@@ -242,5 +259,8 @@ def invariants(root, home):
                 )
             )
             print(variation, checks[-1]["passed"], flush=True)
-            (home / "invariants.json").write_text(json.dumps(checks))
+            path = home / f"invariants-{version}.json"
+            tmpfile = path.with_suffix(".tmp")
+            tmpfile.write_text(json.dumps(checks))
+            tmpfile.replace(path)
     return checks

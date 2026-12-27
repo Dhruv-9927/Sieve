@@ -129,6 +129,23 @@ export function Panels({ page, meta, go }: any) {
             </section>
           </div>
           <section>
+            <h2>Impact of changing a rule</h2>
+            <p>
+              Isolated synthetic fixture. All patients meet the age, diagnosis
+              and medication criteria. Only the lab rules change.
+            </p>
+            {audit.variations?.map(({ label, count }: any) => (
+              <article className="check" key={label}>
+                <strong>{label}</strong>
+                <span className="ml-auto">{count} patients</span>
+              </article>
+            )) || (
+              <button className="wide" onClick={run} disabled={busy}>
+                Calculate synthetic comparison
+              </button>
+            )}
+          </section>
+          <section>
             <h2>Normalization decisions</h2>
             <List
               items={[

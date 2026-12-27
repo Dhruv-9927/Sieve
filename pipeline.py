@@ -5,6 +5,21 @@ from normalize import ingredients, unit
 from raw import FILES, reference
 
 
+def audit_version(root, home):
+    """Require the audit input to match the published database."""
+    digest = hashlib.sha256()
+    for name in FILES:
+        with (root / (name + ".csv")).open("rb") as f:
+            digest.update(hashlib.file_digest(f, "sha256").digest())
+    with duckdb.connect(str(home / "clinical.duckdb"), read_only=True) as c:
+        version = json.loads(c.execute("select document from metadata").fetchone()[0])[
+            "version"
+        ]
+    if version != digest.hexdigest():
+        raise ValueError("Audit input differs from published version")
+    return version
+
+
 def token_fn(key):
     return lambda p: hmac.digest(key, p.encode(), "sha256").hex()
 
