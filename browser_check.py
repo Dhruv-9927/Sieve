@@ -40,6 +40,27 @@ def check(url="http://127.0.0.1:8787/"):
                 a.locator("h1").get_by_text(page).wait_for(timeout=3000)
                 a.wait_for_timeout(300)
                 assert a.evaluate("document.documentElement.scrollWidth") <= width, page
+                if page == "Overview":
+                    a.locator(".dial b").wait_for()
+                    with a.expect_download() as summary:
+                        a.get_by_text("Export summary").click()
+                    assert summary.value.suggested_filename.endswith(".json")
+                if page == "Data quality":
+                    a.locator(".rule-book summary").first.click()
+                    assert a.locator(".rule-book details").first.evaluate("d=>d.open")
+                if page == "Settings":
+                    density = a.get_by_label("Compact table rows")
+                    density.check()
+                    assert a.locator("body.dense").count() == 1
+                    density.uncheck()
+                if page == "Activity":
+                    row = a.locator(".record").last
+                    if row.count():
+                        receipt = row.locator("small").inner_text().split(" · ")[-1]
+                        row.click()
+                        a.locator(".receipt h2").filter(has_text=receipt).wait_for(
+                            timeout=4000
+                        )
                 if page == "Assurance lab":
                     a.get_by_text("Run safety tests").click()
                     a.get_by_text("Run safety tests").wait_for(timeout=15000)
