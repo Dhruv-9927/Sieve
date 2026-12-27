@@ -1,4 +1,5 @@
 import argparse, json
+from source_csv import InputFailure
 from pathlib import Path
 from pipeline import build
 from assurance import lab, invariants
@@ -39,7 +40,15 @@ def main():
             raise SystemExit(1)
         return
     if a.action == "run":
-        build(a.data_dir, a.home)
+        meta = build(a.data_dir, a.home)
+        import sys
+
+        print(
+            "Operator counts in state directory / operator / "
+            + meta["version"]
+            + ".json",
+            file=sys.stderr,
+        )
 
         from fastapi.testclient import TestClient
 
@@ -67,7 +76,30 @@ def main():
 if __name__ == "__main__":
     try:
         main()
-    except Exception:
-        raise SystemExit(
-            "Operation stopped safely. Check schema, input files, verification and local access."
-        ) from None
+    except InputFailure as error:
+        raise SystemExit(f"{error.source}.csv - {error.reason}") from None
+    except Exception as error:
+        # Never print raw exception text, which can contain CSV cells and paths.
+        category = type(error).__name__
+        source = "clinical.duckdb"
+        if error.args == ("verification mismatch",):
+            source = "patients.csv, medications.csv, conditions.csv, observations.csv"
+            category = "SQL and raw CSV cohort mismatch"
+        elif error.args == ("Audit input differs from published version",):
+            category = "audit source fingerprint mismatch"
+        elif category == "CalledProcessError":
+            source = "operator report"
+            category = "unable to restrict directory permissions"
+        elif category == "BadZipFile":
+            source = "organizer archive"
+        elif getattr(error, "filename", None):
+            filename = Path(error.filename).name
+            from raw import FILES
+
+            source = (
+                filename
+                if filename
+                in {n + ".csv" for n in FILES} | {"clinical.duckdb", "secret.key"}
+                else "workspace file"
+            )
+        raise SystemExit(f"{source} - {category}") from None

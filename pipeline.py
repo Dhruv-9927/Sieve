@@ -239,6 +239,43 @@ def baseline(c):
     }
 
 
+def operator_report(home, meta):
+    """Local administrative counts. Never mount the state directory in the API."""
+    folder = home / "operator"
+    folder.mkdir(mode=0o700, exist_ok=True)
+    if folder.is_symlink():
+        raise PermissionError("operator directory")
+    if os.name == "nt":
+        import subprocess
+
+        # Use the process identity, never an input-supplied principal.
+        identity = subprocess.check_output(["whoami"], text=True).strip()
+        subprocess.run(
+            [
+                "icacls",
+                str(folder),
+                "/inheritance:r",
+                "/grant:r",
+                identity + ":(OI)(CI)F",
+            ],
+            check=True,
+            capture_output=True,
+        )
+    else:
+        folder.chmod(0o700)
+    report = folder / (meta["version"] + ".json")
+    with tempfile.NamedTemporaryFile(
+        dir=folder, mode="w", encoding="utf8", delete=False
+    ) as out:
+        json.dump(
+            dict(version=meta["version"], created=meta["created"], files=meta["files"]),
+            out,
+            indent=2,
+        )
+    os.replace(out.name, report)
+    return report
+
+
 def build(root, home=Path(".sieve"), shift=True):
     home.mkdir(exist_ok=True, parents=True)
     path = home / "secret.key"
@@ -255,5 +292,6 @@ def build(root, home=Path(".sieve"), shift=True):
                 raise ValueError("verification mismatch")
             meta["verified"] = True
             c.execute("create table metadata as select ? document", [json.dumps(meta)])
+        operator_report(home, meta)
         os.replace(db, home / "clinical.duckdb")
     return meta

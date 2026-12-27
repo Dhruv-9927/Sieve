@@ -140,7 +140,7 @@ def audit_copy(root, home, browser=False):
         finally:
             logging.getLogger().removeHandler(handler)
         scan(output.getvalue())
-        for f in folder.glob("*.json"):
+        for f in folder.rglob("*.json"):
             scan(f.read_text())
         scan((folder / "audit.sqlite3").read_bytes().decode("latin1"))
         result = dict(
