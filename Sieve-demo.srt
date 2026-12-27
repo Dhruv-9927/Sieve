@@ -1,92 +1,96 @@
 1
-00:00:00,060 --> 00:00:05,052
+00:00:00,032 --> 00:00:05,009
 1,891,032 rows. The four CSVs match the organizer archive byte for byte.
 
 2
-00:00:05,102 --> 00:00:11,868
+00:00:05,059 --> 00:00:11,820
 Both methods must identify exactly the same patients before publication.
 
 3
-00:00:11,918 --> 00:00:15,781
+00:00:11,870 --> 00:00:15,725
 Standard privacy keeps the minimum count and complement checks on.
 
 4
-00:00:15,831 --> 00:00:21,500
+00:00:15,775 --> 00:00:21,450
 Who was 18 or older at first metformin use, had type 2 diabetes, and later had HbA1c above 5.7%?
 
 5
-00:00:21,550 --> 00:00:27,071
+00:00:21,500 --> 00:00:27,820
 Sieve uses the earliest prescription, including combinations. A diagnosis on any date qualifies.
 
 6
-00:00:27,121 --> 00:00:31,874
+00:00:27,870 --> 00:00:32,633
 66 patients qualify. Independent CSV and SQL calculations matched on every patient.
 
 7
-00:00:31,924 --> 00:00:38,212
+00:00:32,683 --> 00:00:39,000
 A hidden intermediate count protects a small group that subtraction could reveal.
 
 8
-00:00:38,262 --> 00:00:43,895
+00:00:39,050 --> 00:00:44,756
 This comparison loads only on request. Its temporary privacy checks stay inside the chart.
 
 9
-00:00:43,945 --> 00:00:49,137
+00:00:44,806 --> 00:00:50,022
 First diagnosis uses the earliest matching date. Any diagnosis also considers later records.
 
 10
-00:00:49,187 --> 00:00:52,874
+00:00:50,072 --> 00:00:54,426
 Now remove the lab, diagnosis and age criteria. Ask only about lisinopril.
 
 11
-00:00:52,924 --> 00:00:57,661
+00:00:54,476 --> 00:00:59,195
 The independent drug query still returns 830 patients in these files after the chart runs.
 
 12
-00:00:57,711 --> 00:01:03,856
+00:00:59,245 --> 00:01:05,409
 Every input row is accounted for. Rejected rows have a reason in a restricted ledger.
 
 13
-00:01:03,906 --> 00:01:09,034
+00:01:05,459 --> 00:01:10,615
 Only valid, distinct results determine lab units. Incompatible units go to quarantine.
 
 14
-00:01:09,084 --> 00:01:13,867
+00:01:10,665 --> 00:01:15,432
 Individual requests are refused. Counts below ten and small complements are always withheld.
 
 15
-00:01:13,917 --> 00:01:18,437
+00:01:15,482 --> 00:01:20,086
 Fixed steps prevent precision probing with thresholds like 5.71%.
 
 16
-00:01:18,487 --> 00:01:23,308
+00:01:20,136 --> 00:01:24,949
 These tests execute on an isolated fixture. They include impossible dates, bad units and unknown patients.
 
 17
-00:01:23,358 --> 00:01:26,799
+00:01:24,999 --> 00:01:28,441
 An impossible date is rejected. The ledger records the reason.
 
 18
-00:01:26,849 --> 00:01:30,284
+00:01:28,491 --> 00:01:31,919
 An HbA1c result in kilograms is quarantined.
 
 19
-00:01:30,334 --> 00:01:34,641
+00:01:31,969 --> 00:01:35,363
 A record with no matching patient is rejected.
 
 20
-00:01:34,691 --> 00:01:39,859
+00:01:35,413 --> 00:01:40,573
 Strict mode in this isolated attack demo blocked all 13 probes, including paired requests.
 
 21
-00:01:39,909 --> 00:01:45,171
+00:01:40,623 --> 00:01:45,887
 The canary leak test planted seven markers. None appeared across 31 scanned outputs.
 
 22
-00:01:45,221 --> 00:01:50,316
+00:01:45,937 --> 00:01:51,022
 The certificate ties the checks to the exact dataset and confirms the archive match.
 
 23
-00:01:50,366 --> 00:01:54,321
+00:01:51,072 --> 00:01:55,332
+Researchers can export or print released results without patient records.
+
+24
+00:01:55,382 --> 00:01:59,340
 Sieve   /   66 eligible patients. Six unchanged-answer tests passed.
 
