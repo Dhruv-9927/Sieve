@@ -1,6 +1,6 @@
 # Live round
 
-Run `python sieve.py judge --data-dir ./private --browser` after the browser setup in the README. Start `python sieve.py serve` and open the dashboard. The standard session enforces small-count and complement checks. The separate attack fixture enables strict history automatically.
+Run `python sieve.py judge --data-dir ./private --browser` after the browser setup in the README. Include `--archive ./coherent-clinical-data-csv.zip` when the ZIP is available to record the comparison. Start `python sieve.py serve` and open the dashboard. The standard session enforces small-count and complement checks. The separate attack fixture enables strict history automatically.
 
 ## Walkthrough
 

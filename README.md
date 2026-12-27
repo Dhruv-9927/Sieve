@@ -54,6 +54,8 @@ With the four files in ./private, run `docker compose up --build` and open [loca
 
 ## Judge mode
 
+[View the archive-verified submission run](VERIFICATION.md) with the full checklist and reproduction command.
+
 After setup run `python sieve.py judge --data-dir ./private` to rebuild, check SQL against raw membership, exercise synthetic inputs, scan a planted full copy, run six transformations and produce a certificate in .sieve. Allow several minutes. Run `python sieve.py serve` afterward and open Assurance lab. A new run invalidates the earlier certificate until reevaluation.
 
 For the browser-inclusive version first run `npm ci`, `npm run build`, `python -m pip install playwright pymupdf` and `python -m playwright install chromium --only-shell`. Then run `python sieve.py judge --data-dir ./private --browser`. Add `--archive PATH_TO_ORGANIZER_ZIP` to compare all four members without extracting. A mismatch stops publication. Without an archive the comparison remains unverified.
