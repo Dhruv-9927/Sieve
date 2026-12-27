@@ -109,6 +109,6 @@ POST /api/query with `{}` runs the primary query. GET /api/research/primary also
 
 ## Source and scope
 
-The [MITRE Coherent Data Set](https://registry.opendata.aws/synthea-coherent-data/) is synthetic, © 2021 The MITRE Corporation, [CC BY 4.0](https://creativecommons.org/licenses/by/4.0/). The four source objects come from the public AWS directory linked by the brief. Their row counts match all four published counts. The organizer's SharePoint archive could not be independently compared byte for byte. Sieve transforms the files locally. Original files, derived databases, logs, keys and private history are excluded from the repository.
+The [MITRE Coherent Data Set](https://registry.opendata.aws/synthea-coherent-data/) is synthetic, © 2021 The MITRE Corporation, [CC BY 4.0](https://creativecommons.org/licenses/by/4.0/). The four source objects come from the public AWS directory linked by the brief. All four CSVs matched the corresponding members in the supplied organizer ZIP by size and SHA-256. Reproduce the check with the judge command above and `--archive path/to/coherent-clinical-data-csv.zip`. Sieve transforms the files locally. Original files, derived databases, logs, keys and private history are excluded from the repository.
 
 For the synthetic hackathon only. Do not use real patient data or expose this local service to the internet.
