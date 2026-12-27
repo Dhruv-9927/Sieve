@@ -13,13 +13,14 @@ def main():
     p.add_argument("--data-dir", type=Path)
     p.add_argument("--home", type=Path, default=Path(".sieve"))
     p.add_argument("--port", type=int, default=8787)
+    p.add_argument("--browser", action="store_true")
     a = p.parse_args()
     if a.action in ("run", "invariants", "canary") and not a.data_dir:
         p.error("--data-dir required")
     if a.action == "canary":
         from canary import audit_copy
 
-        report = audit_copy(a.data_dir, a.home)
+        report = audit_copy(a.data_dir, a.home, a.browser)
         print(report)
         if report["leaks"] or not report["positiveControl"]:
             raise SystemExit(1)

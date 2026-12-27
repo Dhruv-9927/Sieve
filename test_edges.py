@@ -64,3 +64,16 @@ def test_custom_scope(tmp_path):
             ]
             is None
         )
+
+
+def test_browser_scan(tmp_path):
+    import os
+
+    if not os.getenv("SIEVE_BROWSER_TEST"):
+        pytest.skip("Optional browser test")
+    from canary import audit_copy
+
+    plant(tmp_path)
+    build(tmp_path, tmp_path)
+    report = audit_copy(tmp_path, tmp_path, True)
+    assert report["scannerControl"] and not report["leaks"]

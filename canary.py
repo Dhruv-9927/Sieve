@@ -55,7 +55,7 @@ def seed(root, folder):
     return markers
 
 
-def audit_copy(root, home):
+def audit_copy(root, home, browser=False):
     version = audit_version(root, home)
     with tempfile.TemporaryDirectory() as tmp:
         folder = Path(tmp)
@@ -66,7 +66,21 @@ def audit_copy(root, home):
         def scan(text):
             nonlocal scanned
             scanned += 1
-            hits.update(m for m in markers if m in text)
+            import base64
+
+            folded = text.casefold()
+            hits.update(
+                m
+                for m in markers
+                if m.casefold() in folded
+                or base64.b64encode(m.encode()).decode() in text
+            )
+
+        scan(markers[0].swapcase())
+        if not hits:
+            raise ValueError("scanner failed positive control")
+        hits.clear()
+        scanned = 0
 
         output = io.StringIO()
         handler = logging.StreamHandler(output)
@@ -93,6 +107,9 @@ def audit_copy(root, home):
                     before = len(baseline(c))
                 with TestClient(create(folder, True)) as client:
                     for url in (
+                        "chain",
+                        "research/primary",
+                        "simulation/forecast",
                         "overview",
                         "catalog",
                         "health",
@@ -116,12 +133,19 @@ def audit_copy(root, home):
                         scan(response.text)
                     for r in client.get("/api/receipts").json():
                         scan(client.get("/api/receipts/" + r["id"]).text)
+            if browser:
+                from browser_audit import browser_scan
+
+                browser_scan(folder, scan)
         finally:
             logging.getLogger().removeHandler(handler)
         scan(output.getvalue())
         for f in folder.glob("*.json"):
             scan(f.read_text())
+        scan((folder / "audit.sqlite3").read_bytes().decode("latin1"))
         result = dict(
+            browser=browser,
+            scannerControl=True,
             markers=len(markers),
             surfaces=scanned,
             leaks=len(hits),
