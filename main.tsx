@@ -29,6 +29,8 @@ import {
   CircleCheck,
   Menu,
 } from "lucide-react";
+import "@fontsource-variable/newsreader";
+import "@fontsource-variable/newsreader/wght-italic.css";
 import "./style.css";
 import { Workspace } from "./workspace";
 export const pages = [
@@ -91,6 +93,7 @@ export function Title({ name, desc, children }: any) {
   return (
     <header>
       <div>
+        <span className="folio">Sieve　 /　 0{pages.indexOf(name) + 1}</span>
         <h1>{name}</h1>
         <p>{desc}</p>
       </div>
@@ -164,24 +167,148 @@ export function Sources({ meta, go, full = false }: any) {
     </section>
   );
 }
+function Brand() {
+  return (
+    <div className="brand">
+      <svg
+        viewBox="0 0 48 48"
+        width="42"
+        height="42"
+        aria-hidden="true"
+        fill="none"
+        stroke="currentColor"
+        strokeWidth="1.35"
+      >
+        {Array.from({ length: 9 }, (_, i) => (
+          <ellipse
+            key={i}
+            cx="24"
+            cy="24"
+            rx="10"
+            ry="21"
+            transform={`rotate(${20 * i} 24 24)`}
+          />
+        ))}
+      </svg>
+      Sieve
+    </div>
+  );
+}
+
+function Dial({ count, base }: { count: number | null; base?: number }) {
+  const available = !!base && count != null;
+  const ticks = available ? Math.min(base, 300) : 180;
+  const fill = available ? Math.round((count / base) * ticks) : 0;
+  return (
+    <div className="dial">
+      <svg aria-hidden="true" viewBox="-260 -260 520 520">
+        <circle r="156" stroke="#955e71" fill="none" />
+        {Array.from({ length: ticks }, (_, i) => (
+          <path
+            key={i}
+            d="M0 -170V-226"
+            strokeWidth={Math.min(4, 550 / ticks)}
+            stroke={i < fill ? "#ffc4a5" : "#976072"}
+            transform={`rotate(${(360 * i) / ticks})`}
+          />
+        ))}
+        {Array.from({ length: 60 }, (_, i) => (
+          <path
+            key={i}
+            d={i % 5 ? "M0 -236V-241" : "M0 -236V-248"}
+            stroke="#c38f98"
+            transform={`rotate(${6 * i})`}
+          />
+        ))}
+        <circle cy="-245" r="4" fill="#ffc4a5" />
+      </svg>
+      <div>
+        <b
+          className={
+            count == null
+              ? "hidden-count"
+              : String(count).length > 3
+                ? "long-count"
+                : ""
+          }
+        >
+          {fmt(count)}
+        </b>
+        <span>Eligible patients</span>
+      </div>
+    </div>
+  );
+}
 function Overview({ meta, go }: any) {
   const r = meta.primary,
     base = r.stages?.find((s: any) => s.label === "Diagnosis criteria")?.count;
-  const total = Object.values(meta.files).reduce(
-    (a: number, f: any) => (a == null || f.total == null ? null : a + f.total),
-    0,
-  );
+  const totals = Object.values(meta.files).map((f: any) => f.total);
+  const total = totals.includes(null)
+    ? null
+    : totals.reduce((a, b) => a + b, 0);
   return (
     <>
-      <Title
-        name="Overview"
-        desc={"Clinical research workspace · Updated " + when(meta.created)}
-      >
-        <button onClick={() => exportFile(meta)}>
-          <Download />
-          Export summary
+      <h1 className="sr-only">Overview</h1>
+      <section className="cover">
+        <div>
+          <div className="rubric">Cohort study　/　01</div>
+          <h2>
+            Metformin and
+            <br />
+            <em>elevated HbA1c</em>
+          </h2>
+          <p>
+            Adults with type 2 diabetes whose HbA1c exceeded 5.7% on a later day
+            than their first metformin prescription.
+          </p>
+          <div className="actions">
+            <button onClick={() => go(1)}>
+              Explore cohort <ArrowRight />
+            </button>
+            <button onClick={() => go(4)}>
+              View verification <ArrowUpRight />
+            </button>
+          </div>
+        </div>
+        <Dial count={r.count} base={base} />
+      </section>
+      <div className="study-strip">
+        <div>
+          Source population<b>{fmt(meta.files.patients.accepted)}</b>
+        </div>
+        <div>
+          Adult cohort<b>{fmt(base)}</b>
+        </div>
+        <div>
+          Eligibility rate
+          <b>
+            {base && r.count != null
+              ? ((100 * r.count) / base).toFixed(1) + "%"
+              : "Withheld"}
+          </b>
+        </div>
+        <div>
+          Membership check
+          <b>
+            {r.verified ? (
+              <>
+                Verified <ShieldCheck />
+              </>
+            ) : (
+              "Unavailable"
+            )}
+          </b>
+        </div>
+      </div>
+      <div className="byline">
+        <p>
+          Adult cohort · Age 18 or older at the first prescription, with
+          diabetes recorded on any date.
+        </p>
+        <button className="link" onClick={() => exportFile(meta)}>
+          Export summary <Download />
         </button>
-      </Title>
+      </div>
       <div className="metrics">
         {["Patients", "Conditions", "Medications", "Observations"].map(
           (label, i) => {
@@ -198,51 +325,15 @@ function Overview({ meta, go }: any) {
           },
         )}
       </div>
-      <div className="split">
-        <section className="featured">
-          <h2>
-            <span className="eyebrow">Primary cohort</span>
-            <button className="link" onClick={() => go(1)}>
-              Explore <ArrowUpRight />
-            </button>
-          </h2>
-          <h3>Metformin and elevated HbA1c</h3>
-          <p>
-            Adults with type 2 diabetes and HbA1c above 5.7% on a later day than
-            their first metformin prescription.
-          </p>
-          <div className="picture">
-            <div>
-              <b>{fmt(r.count)}</b>
-              <p>Eligible patients</p>
-            </div>
-            {base && r.count != null && base <= 600 && (
-              <div
-                className="dots"
-                style={{
-                  gridTemplateColumns:
-                    "repeat(" + Math.ceil(base / 8) + ",1fr)",
-                }}
-                aria-label={r.count + " of " + base}
-              >
-                {Array.from({ length: base }, (_, i) => (
-                  <i key={i} className={i < r.count ? "on" : ""} />
-                ))}
-              </div>
-            )}
-          </div>
-          {base && r.count != null && (
-            <footer>
-              <i className="on" />
-              {((100 * r.count) / base).toFixed(1)}% of {fmt(base)} adults
-              meeting the drug and diagnosis criteria
-            </footer>
-          )}
-        </section>
-        <section>
-          <h2>
-            Verification <ShieldCheck />
-          </h2>
+      <Sources meta={meta} go={go} />
+      <section>
+        <h2>
+          Verification
+          <button className="link" onClick={() => go(4)}>
+            Open assurance lab <ChevronRight />
+          </button>
+        </h2>
+        <div className="proof">
           {[
             [
               "Independent calculation",
@@ -260,24 +351,22 @@ function Overview({ meta, go }: any) {
                 " · History checks " +
                 (meta.strict ? "on" : "off"),
             ],
-          ].map(([t, s], i) => (
-            <article key={t}>
-              <em>{i === 0 && !r.verified ? <LockKeyhole /> : <Check />}</em>
-              <div>
-                <strong>{t}</strong>
-                <small>{s}</small>
-              </div>
-            </article>
+          ].map(([title, s]) => (
+            <div key={title}>
+              <strong>{title}</strong>
+              <small>{s}</small>
+            </div>
           ))}
-          <button className="wide" onClick={() => go(4)}>
-            Open assurance lab <ChevronRight />
-          </button>
-        </section>
-      </div>
-      <Sources meta={meta} go={go} />
+        </div>
+      </section>
+      <footer>
+        Local workspace · Aggregate access{" "}
+        <span className="ml-auto">Updated {when(meta.created)}</span>
+      </footer>
     </>
   );
 }
+
 function App() {
   const [page, set] = state(
       Math.max(0, pages.indexOf(decodeURIComponent(location.hash.slice(1)))),
@@ -298,24 +387,16 @@ function App() {
     location.hash = pages[i];
     set(i);
     window.scrollTo(0, 0);
-    if (innerWidth < 800) toggle(false);
+    if (innerWidth <= 800 || i === 0) toggle(false);
   }
   return (
-    <div className={mini ? "shell mini" : "shell"}>
+    <div className={"shell page" + page + (mini ? " mini" : "")}>
       <aside>
-        <div className="brand">
-          <svg viewBox="0 0 32 32" width="32" height="32">
-            <path
-              d="M1 3H31L25 10H1ZM1 13H23L17 20H1ZM1 23H15L9 30H1Z"
-              fill="#008372"
-            />
-          </svg>
-          Sieve
-        </div>
+        <Brand />
         {pages.map((p, i) => {
           const I = icons[i];
           return (
-            <div key={p}>
+            <div key={p} className={i > 5 ? "utility" : ""}>
               {[0, 3, 5].includes(i) && (
                 <label>
                   {i === 0 ? "Workspace" : i === 3 ? "Governance" : "Library"}
@@ -323,6 +404,7 @@ function App() {
               )}
               <button
                 title={p}
+                aria-current={page === i ? "page" : undefined}
                 className={page === i ? "active" : ""}
                 onClick={() => go(i)}
               >
@@ -344,9 +426,10 @@ function App() {
           <button aria-label="Toggle navigation" onClick={() => toggle(!mini)}>
             <PanelLeft />
           </button>
+          <Brand />
           <span>Workspace</span>
           <ChevronRight />
-          {pages[page]}
+          <div className="crumb">{pages[page]}</div>
           {meta ? (
             <button
               className="mode-link"
