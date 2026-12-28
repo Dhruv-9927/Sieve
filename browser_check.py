@@ -4,8 +4,8 @@ from playwright.sync_api import sync_playwright
 def check(url="http://127.0.0.1:8787/"):
     with sync_playwright() as p:
         browser = p.chromium.launch()
-        for width in [1440, 390]:
-            a = browser.new_page(viewport=dict(width=width, height=960))
+        for width in [1366, 390]:
+            a = browser.new_page(viewport=dict(width=width, height=768))
             errors = []
             charts = []
             a.on(
@@ -69,6 +69,15 @@ def check(url="http://127.0.0.1:8787/"):
                     a.get_by_text("Individual request").click()
                     a.get_by_text("Request rejected").wait_for(timeout=3000)
                 if page == "Research explorer":
+                    run = a.get_by_role("button", name="Run query", exact=True)
+                    run.wait_for()
+                    for scroll in (0, 470):
+                        a.evaluate("y => window.scrollTo(0,y)", scroll)
+                        assert run.evaluate("""el => {
+                            const b = el.getBoundingClientRect();
+                            return b.top >= 0 && b.bottom <= innerHeight &&
+                              el.contains(document.elementFromPoint(b.x+b.width/2,b.y+b.height/2))
+                        }"""), (width, scroll)
                     assert not charts
                     a.get_by_text("Compare primary HbA1c thresholds").click()
                     a.locator(".recharts-wrapper").wait_for(timeout=5000)

@@ -1932,3 +1932,48 @@ select:focus,
     overflow-wrap: anywhere;
   }
 }
+
+.query-actions {
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  gap: 10px;
+  flex-wrap: wrap;
+  position: sticky;
+  top: 0;
+  z-index: 3;
+  padding: 14px 0;
+  margin: -14px 0 16px;
+  background: white;
+  border-bottom: 1px solid var(--line);
+}
+.query-actions h2 {
+  margin: 0;
+}
+.query-actions button {
+  min-height: 44px;
+  white-space: nowrap;
+}
+.page1 .explorer :is(input, select) {
+  scroll-margin-top: 105px;
+}
+@media (max-width: 800px) {
+  .query-actions {
+    top: 66px;
+  }
+  .query-actions h2 {
+    font-size: 21px;
+  }
+  .page1 .explorer :is(input, select) {
+    scroll-margin-top: 190px;
+  }
+  .page1 .explorer > section:nth-child(2) {
+    scroll-margin-top: 78px;
+  }
+}
+@media (max-width: 420px) {
+  .query-actions button {
+    padding-inline: 10px;
+    gap: 4px;
+  }
+}

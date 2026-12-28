@@ -278,6 +278,11 @@ function Explorer({ meta }: any) {
     fail("");
     try {
       result(await api("query", x));
+      requestAnimationFrame(() => {
+        document
+          .querySelector(".page1 .explorer > section:nth-child(2)")
+          ?.scrollIntoView({ block: "nearest" });
+      });
     } catch (e) {
       fail(String(e));
     } finally {
@@ -291,6 +296,7 @@ function Explorer({ meta }: any) {
         desc="Select clinical events and compare the patients who meet each criterion."
       >
         <button
+          disabled={busy}
           onClick={() => {
             set(initial);
             result(meta.primary);
@@ -303,7 +309,17 @@ function Explorer({ meta }: any) {
       </Title>
       <div className="split explorer">
         <section>
-          <h2>Eligibility criteria</h2>
+          <div className="query-actions">
+            <h2>Eligibility criteria</h2>{" "}
+            <button
+              className="primary"
+              disabled={(!x.drug && !x.diagnosis && !x.lab) || busy}
+              onClick={run}
+            >
+              {busy ? "Calculating…" : "Run query"}
+              <ArrowRight />
+            </button>
+          </div>
           <fieldset disabled={busy}>
             {field("diagnosis", "Diagnosis · SNOMED", ["", ...cat.diagnosis])}
             {field("drug", "Generic ingredient", ["", ...cat.drug])}
@@ -349,14 +365,6 @@ function Explorer({ meta }: any) {
               occur on any date.
             </small>
             {error && <p role="alert">{error}</p>}
-            <button
-              className="primary wide"
-              disabled={(!x.drug && !x.diagnosis && !x.lab) || busy}
-              onClick={run}
-            >
-              {busy ? "Calculating…" : "Run query"}
-              <ArrowRight />
-            </button>
           </fieldset>
         </section>
         <Result r={r} />
