@@ -169,7 +169,7 @@ def cohorts(c, x):
 class Guard:
     """Split the population by every released query. No nonempty cell may fall below k."""
 
-    def __init__(self, universe, home=None, version="", *, strict=False):
+    def __init__(self, universe, home=None, version="", *, strict=False, build=None):
         self.strict = strict
         self.version = version
         population = hashlib.sha256(json.dumps(sorted(universe)).encode()).hexdigest()
@@ -192,6 +192,7 @@ class Guard:
                 r
                 for r in saved["receipts"]
                 if r["version"] == version
+                and r.get("build") == build
                 and r.get("pipeline") == "2.0"
                 and r.get("minimum") == MINIMUM
             ]
@@ -249,11 +250,16 @@ def run(c, x, guard, meta, record=True):
         stages=[dict(label=s[0], count=v) for s, v in zip(stages, values)],
         query=x.model_dump(),
         version=meta["version"],
+        build=meta.get("created"),
         pipeline="2.0",
         minimum=MINIMUM,
         strict=guard.strict,
         verified=x == Query() and meta["verified"],
-        time=datetime.now(timezone.utc).isoformat(),
+        # The automatic receipt describes the build. Manual releases keep
+        # their actual query time. Reopening an unchanged build is idempotent.
+        time=meta["created"]
+        if not record and x == Query()
+        else datetime.now(timezone.utc).isoformat(),
     )
     receipt["id"] = hashlib.sha256(json.dumps(receipt).encode()).hexdigest()[:12]
     if record:

@@ -17,13 +17,14 @@ def create(home=Path(".sieve"), fixture=False, *, strict=False):
         meta = json.loads(c.execute("select document from metadata").fetchone()[0])
         cat = catalog(c)
         population = {r[0] for r in c.execute("select p from patients").fetchall()}
-        guard = Guard(population, home, meta["version"], strict=strict)
+        guard = Guard(
+            population, home, meta["version"], strict=strict, build=meta["created"]
+        )
         primary = run(c, Query(), guard, meta, False)
-        if primary.get("verified") and not any(r["verified"] for r in guard.receipts):
-            guard.receipts.append(primary)
+        # Always serve the fresh release decision, including suppression.
+        if primary.get("verified") and primary not in guard.receipts:
+            guard.receipts.insert(0, primary)
             guard.save()
-        else:
-            primary = next((r for r in guard.receipts if r["verified"]), primary)
 
     @app.exception_handler(RequestValidationError)
     async def invalid(req, exc):
