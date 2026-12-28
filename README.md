@@ -5,6 +5,24 @@ A local clinical research workspace for the Dumroo healthcare challenge. The pri
 
 The 1 minute 58 second demo uses locally synthesized narration (Piper, Lessac) and embedded captions. No voice software or API key is needed for playback.
 
+[Full narrated walkthrough (6:15)](Sieve-walkthrough.mp4) · [Download subtitles](Sieve-walkthrough.srt)
+
+The extended tour covers all eight pages, including first versus any diagnosis, a withheld query, both privacy modes, the two canary scans and a printable receipt. The video includes chapter markers and uses the same local Piper voice as the short demo.
+
+| Start | Feature |
+|---|---|
+| 0:00 | Overview and study result |
+| 0:31 | Local setup, verification and date shifting |
+| 0:54 | Research explorer and sensitivity chart |
+| 1:36 | Custom queries and suppression |
+| 3:01 | Data quality and normalization |
+| 3:48 | Standard and strict privacy |
+| 4:25 | Assurance lab, bad inputs, canaries and invariants |
+| 5:33 | Activity and reopening a result |
+| 5:39 | Research receipts and exports |
+| 5:55 | Settings and compact tables |
+| 6:08 | Study recap |
+
 ![Sieve clinical research overview](overview.png)
 
 [Architecture and code guide](ARCHITECTURE.md) · [Live-round guide](LIVE.md) · [Continuous verification](ci/README.md)

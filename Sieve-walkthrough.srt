@@ -1,0 +1,184 @@
+1
+00:00:00,539 --> 00:00:05,424
+How many adults had elevated HbA1c after starting metformin? Sieve found 66.
+
+2
+00:00:07,189 --> 00:00:14,512
+The ring shows 66 of 215 adults with diabetes who started metformin. That's 30.7 percent.
+
+3
+00:00:16,114 --> 00:00:23,135
+Four synthetic files supply the patients, diagnoses, prescriptions and lab results. Each row has an outcome.
+
+4
+00:00:24,846 --> 00:00:30,660
+Export summary saves the approved totals. Patient records stay inside the local workspace.
+
+5
+00:00:31,479 --> 00:00:38,570
+To run your own folder, point the pipeline at its four CSV files. DuckDB stores the cleaned events together.
+
+6
+00:00:39,406 --> 00:00:45,998
+A separate reader checks the original files. Even if the totals agree, one different patient stops publication.
+
+7
+00:00:46,773 --> 00:00:53,458
+A keyed token links each person's records. We calculate ages first, then shift all their dates by the same amount.
+
+8
+00:00:54,967 --> 00:01:01,698
+Start with diabetes recorded on any date. Age is measured at the first metformin prescription, including combinations.
+
+9
+00:01:03,268 --> 00:01:10,417
+The lab result must be above 5.7 percent on a later day. An exact match or a test that same day fails.
+
+10
+00:01:12,731 --> 00:01:17,895
+Run query applies the filters. Each bar counts distinct patients remaining at that step.
+
+11
+00:01:19,470 --> 00:01:24,704
+Here, one count is hidden. Subtracting adjacent results could otherwise reveal a small group.
+
+12
+00:01:27,778 --> 00:01:33,000
+Open the sensitivity chart to compare cutoffs. A missing bar means withheld, not zero.
+
+13
+00:01:36,578 --> 00:01:43,298
+Now clear the drug and lab filters. For this diagnosis, how many people were adults at their first recorded event?
+
+14
+00:01:45,226 --> 00:01:52,422
+The first diagnosis rule gives 2,218. Later visits cannot change the age at that first event.
+
+15
+00:01:54,547 --> 00:02:02,776
+Allow any matching adult diagnosis and the answer rises to 2,259. Childhood cases can now qualify at a later visit.
+
+16
+00:02:06,180 --> 00:02:12,342
+We can also ask about just one ingredient. Here, 830 patients received lisinopril.
+
+17
+00:02:15,643 --> 00:02:24,789
+For a lab-only query, search by name or code. A body mass index above 27.5 returns 2,544 patients.
+
+18
+00:02:28,020 --> 00:02:35,250
+Combine the filters. Look for a body mass index above 25 within 60 days after the first lisinopril prescription.
+
+19
+00:02:37,540 --> 00:02:42,913
+Sieve withholds this result. A narrow group or its complement can fall below the release threshold.
+
+20
+00:02:45,932 --> 00:02:53,162
+Categorical observations work too. For smoking status, choose a supported response instead of a numeric threshold.
+
+21
+00:02:54,482 --> 00:03:00,888
+Restore primary brings back the original study. The receipt records the released count and its exact criteria.
+
+22
+00:03:02,027 --> 00:03:11,336
+The four files reconcile to 1,891,032 input rows. The table separates accepted records, duplicates and rejections.
+
+23
+00:03:12,911 --> 00:03:18,725
+Open the examples to see how Sieve splits combination drugs and converts compatible measurements.
+
+24
+00:03:20,289 --> 00:03:30,422
+Only valid, distinct results determine lab units. Sieve removed 1,249 duplicates and quarantined 14,640 incompatible results.
+
+25
+00:03:32,027 --> 00:03:37,922
+A stop before a start gets flagged. Keeping those 70 valid starts preserves the first prescription date.
+
+26
+00:03:39,487 --> 00:03:47,507
+On synthetic examples, allowing same-day tests or an exact threshold changes the result. These comparisons explain the strict rules.
+
+27
+00:03:48,595 --> 00:03:54,676
+Standard mode withholds counts below ten. It also protects small groups left over after a filter.
+
+28
+00:03:55,571 --> 00:04:01,954
+Ask for an individual record and the API refuses. Researchers can only request approved aggregate counts.
+
+29
+00:04:02,784 --> 00:04:09,086
+A cutoff of 5.71 is rejected. Fixed ages and thresholds limit probing with tiny changes.
+
+30
+00:04:09,913 --> 00:04:15,344
+An unapproved age fails too. Standard mode still treats separate requests independently.
+
+31
+00:04:16,833 --> 00:04:23,483
+Here is a separate server in strict mode. It checks intersections with earlier releases, including after a restart.
+
+32
+00:04:25,176 --> 00:04:32,163
+The certificate connects 21 passing checks to this dataset. The archive comparison confirms all four files match.
+
+33
+00:04:34,839 --> 00:04:42,569
+Run safety tests creates an isolated fixture. Five planted markers were checked across 28 outputs. None leaked.
+
+34
+00:04:44,184 --> 00:04:48,082
+February thirtieth is impossible. The ledger records an invalid date.
+
+35
+00:04:49,710 --> 00:04:53,156
+An HbA1c result in kilograms goes into quarantine.
+
+36
+00:04:54,794 --> 00:04:57,682
+A reference to an unknown patient is rejected.
+
+37
+00:04:59,271 --> 00:05:05,282
+The strict test blocked all 13 probes, including paired requests that could isolate one patient.
+
+38
+00:05:06,842 --> 00:05:14,874
+Six input changes preserved the answer. They include shuffled rows, duplicates, reassigned identifiers and turning date shifting off.
+
+39
+00:05:16,416 --> 00:05:24,297
+The full dataset scan is separate. It found none of seven markers across 31 outputs, including browser pages and exports.
+
+40
+00:05:25,299 --> 00:05:31,810
+A deliberate marker tested the scanner. One extra qualifying patient also increased the internal count by exactly one.
+
+41
+00:05:33,226 --> 00:05:38,796
+Activity lists released queries in time order. Select an entry to reopen its matching receipt.
+
+42
+00:05:39,691 --> 00:05:46,840
+The receipt shows filters, result and dataset fingerprint. Custom queries are distinguished from the independently verified study.
+
+43
+00:05:48,041 --> 00:05:54,285
+Download the JSON for reuse, or print the receipt as a PDF. Both contain aggregate information.
+
+44
+00:05:55,450 --> 00:06:01,380
+Settings shows the local database and pipeline version. Compact rows fit more of a table on screen.
+
+45
+00:06:02,489 --> 00:06:07,165
+The preference stays on this device. It changes spacing without changing a single count.
+
+46
+00:06:08,248 --> 00:06:14,468
+Back at the original question, the answer is 66. The independent check matched every qualifying patient.
+
